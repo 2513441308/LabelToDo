@@ -23,7 +23,7 @@ Windows 桌面待办标签工具：把待办贴在桌面上，支持半透明鼠
 ```bash
 pnpm install                # 安装前端依赖
 pnpm tauri dev              # 开发模式运行（user-data/ 写入项目根目录）
-pnpm tauri build            # 打包 NSIS 安装包（配置在 bundle.windows.nsis，产物在 src-tauri/target/release/bundle/）
+pnpm tauri build            # 打包 NSIS 安装包（配置在 bundle.windows.nsis，产物在 target/release/bundle/）
 cargo check --workspace                         # Rust 整个 workspace 静态编译检查
 pnpm build                  # 前端类型检查 + Vite 构建
 ```

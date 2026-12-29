@@ -21,4 +21,5 @@
 
 | 文件 | 主题 | 状态 |
 |---|---|---|
-| [`mvp-v1.md`](mvp-v1.md) | LabelToDo MVP 开发草案 v1 | 待实施确认（骨架已初始化，业务功能未实现） |
+| [`mvp-v2.md`](mvp-v2.md) | LabelToDo MVP 开发草案 v2（当前待确认版本） | 待用户确认后按 S1–S4 实施 |
+| [`mvp-v1.md`](mvp-v1.md) | LabelToDo MVP 开发草案 v1（历史版本，被 v2 替代） | 保留作依据，不再修改 |

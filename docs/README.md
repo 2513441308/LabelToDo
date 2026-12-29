@@ -53,7 +53,8 @@
 
 | 路径 | 说明 |
 |---|---|
-| [`proposals/mvp-v1.md`](proposals/mvp-v1.md) | MVP 开发草案 v1（R1–R9、V1–V5、S1–S4），状态：待实施确认 |
+| [`proposals/mvp-v2.md`](proposals/mvp-v2.md) | MVP 开发草案 v2（当前待确认版本：模块/接口/事件/验收步骤完整方案） |
+| [`proposals/mvp-v1.md`](proposals/mvp-v1.md) | MVP 开发草案 v1（历史版本，被 v2 替代） |
 | [`baseline/mvp-requirements.json`](baseline/mvp-requirements.json) | MVP 需求基准原件（已确认要求、决定项、路径边界与验收条件） |
 | [`changes/2026-12-29-init-skeleton.md`](changes/2026-12-29-init-skeleton.md) | 初始化骨架、规范接入、docs 分子目录与 crates 工作区变更记录 |
 | [`proposals/README.md`](proposals/README.md) | 开发草案目录说明 |
