@@ -1,0 +1,21 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+/target/
+src-tauri/target/
+src-tauri/gen/
+
+# Local user data (portable runtime data)
+user-data/
+**/user-data/
+
+# Reference repos (shallow clones with nested .git, cloned manually)
+third_party/
+
+# Logs & OS/editor files
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+!.vscode/extensions.json

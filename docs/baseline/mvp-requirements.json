@@ -1,0 +1,70 @@
+{
+  "task": "labeltodo-mvp-v1",
+  "version": 1,
+  "request": "Windows 桌面待办标签（Rust 实现，贴在桌面上记录待会要做的事情），带半透明鼠标穿透只读模式",
+  "confirmation": "用户在多轮复述后明确确认：方案选A（Tauri 2）、选项1（先草案）；补充：之后会打包、数据保存在程序单文件夹下的 user-data/ JSON 文件、穿透模式能看清待办但鼠标点击穿透后面的软件且只读；确认建议的默认参数（D1-D2）。",
+  "decisions": {
+    "stack": "Tauri 2 + React + TypeScript（前端），Rust 后端",
+    "storage": "可执行程序所在目录下的 user-data/*.json；开发模式写入项目根目录 user-data/",
+    "passthrough": "背景不透明度约 0.30、文字不透明带阴影；set_ignore_cursor_events(true)；快捷键 Ctrl+Alt+G 与托盘菜单可切回；重启默认退出穿透",
+    "shortcuts": {
+      "togglePassthrough": "Ctrl+Alt+G",
+      "newTask": "Ctrl+Alt+N"
+    },
+    "docsLayout": "docs/ 按 proposals/、baseline/、changes/、incidents/、handoffs/ 分子文件夹（见 docs/README.md）",
+    "cratesLayout": "Cargo workspace 包含 src-tauri（桌面壳层）与 crates/core（纯 Rust 核心领域类型/逻辑 crate）"
+  },
+  "paths": {
+    "allowedInMvpImplementation": [
+      "Cargo.toml",
+      "crates/core/",
+      "src-tauri/",
+      "src/",
+      "package.json",
+      "index.html",
+      "vite.config.ts",
+      "tsconfig.json",
+      "docs/",
+      "README.md",
+      "AGENTS.md",
+      ".gitignore"
+    ],
+    "protected": [
+      "project-development/",
+      "AGENTS.md 中的规范入口条款"
+    ],
+    "readOnlyReference": [
+      "third_party/"
+    ]
+  },
+  "outOfScope": [
+    "账号/云同步",
+    "Markdown 富文本/代码块",
+    "图片附件",
+    "加密",
+    "AI/MCP 接口",
+    "提醒通知",
+    "子任务",
+    "循环任务",
+    "多工作区"
+  ],
+  "requirements": {
+    "R1": "Windows 桌面待办标签，贴在桌面上记录待会要做的事情",
+    "R2": "用 Rust 实现，技术方案为 Tauri 2（Rust 后端 + React/TS 前端）",
+    "R3": "支持打包为 Windows 安装包/便携可执行文件（NSIS 配置已建立在 bundle.windows.nsis）",
+    "R4": "数据保存在可执行程序单文件夹下的 user-data/ 文件夹，使用 JSON 文件（原子写入防损坏），不用数据库",
+    "R5": "无边框半透明卡片：支持拖动、调整大小、位置与尺寸记忆、置顶/取消置顶",
+    "R6": "非穿透状态下待办支持：新增（含中文输入法）、勾选完成、编辑文字、删除、拖拽排序",
+    "R7": "半透明穿透只读模式：背景变淡能看清待办文字，鼠标点击直接穿透给后面的软件，窗口内不可编辑",
+    "R8": "穿透状态下可通过全局快捷键 Ctrl+Alt+G 或系统托盘菜单切回普通模式；程序每次启动默认处于非穿透模式",
+    "R9": "文档与工程结构约束：docs 分子文件夹存放，Rust 领域核心放在 crates/ 下"
+  },
+  "acceptance": {
+    "V1": "对应 R5/R6：新增、编辑、勾选、拖拽排序、删除及中文输入后完全退出重开，数据、顺序、位置与尺寸一致",
+    "V2": "对应 R7/R8：Ctrl+Alt+G 进入穿透后点击卡片文字区域，鼠标事件落到正下方的记事本，卡片内容无变化；再按快捷键或托盘可恢复编辑",
+    "V3": "对应 R7/R8：穿透中托盘菜单切换置顶/退出穿透/退出均生效，重启后不处于穿透态",
+    "V4": "对应 R4：user-data/todos.json 与 settings.json 与界面状态一致；写入异常或文件损坏时备份现场不静默覆盖唯一副本",
+    "V5": "对应 R3/R4：pnpm tauri build 成功；将 release 的 LabelToDo.exe 单独复制到干净目录运行，数据生成在该目录的 user-data/ 下"
+  },
+  "status": "skeleton-verified; business-logic-not-implemented"
+}
