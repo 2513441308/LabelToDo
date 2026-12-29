@@ -9,8 +9,9 @@ src-tauri/gen/
 user-data/
 **/user-data/
 
-# Reference repos (shallow clones with nested .git, cloned manually)
-third_party/
+# Reference repos (shallow clones with nested .git, cloned manually; keep root README)
+third_party/*
+!third_party/README.md
 
 # Logs & OS/editor files
 *.log

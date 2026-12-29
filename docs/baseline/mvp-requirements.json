@@ -12,7 +12,9 @@
       "newTask": "Ctrl+Alt+N"
     },
     "docsLayout": "docs/ 按 proposals/、baseline/、changes/、incidents/、handoffs/ 分子文件夹（见 docs/README.md）",
-    "cratesLayout": "Cargo workspace 包含 src-tauri（桌面壳层）与 crates/core（纯 Rust 核心领域类型/逻辑 crate）"
+    "cratesLayout": "Cargo workspace 包含 src-tauri（桌面壳层）与 crates/core（纯 Rust 核心领域类型/逻辑 crate）",
+    "license": "Apache-2.0",
+    "directoryReadmes": "每个项目自有手写目录必须有 README.md，顶部带 readme-type 类型标记，按类型包含必需章节；python -B scripts/check_readmes.py 校验"
   },
   "paths": {
     "allowedInMvpImplementation": [

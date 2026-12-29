@@ -2,8 +2,9 @@
 name = "labeltodo-core"
 version = "0.1.0"
 description = "Core domain types and storage-free logic for LabelToDo"
-edition = "2021"
-rust-version = "1.77"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

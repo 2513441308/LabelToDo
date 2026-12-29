@@ -1,4 +1,7 @@
+<!-- readme-type: root -->
 # LabelToDo
+
+## 项目简介
 
 Windows 桌面待办标签工具：把待办贴在桌面上，支持半透明鼠标穿透只读模式——能看清待办，但点击直接落到后面的软件上。
 
@@ -7,13 +10,15 @@ Windows 桌面待办标签工具：把待办贴在桌面上，支持半透明鼠
 - **开发规范**：见 `AGENTS.md` 与 `project-development/SKILL.md`
 - **方案草案**：见 `docs/proposals/mvp-v1.md`（文档索引与目录规则见 `docs/README.md`）
 
-## 开发环境要求
+## 快速开始
+
+开发环境要求：
 
 - Windows 10 / 11（自带或已装 WebView2 Runtime）
 - Rust stable（`x86_64-pc-windows-msvc`）+ Visual Studio Build Tools（MSVC C++）
 - Node.js ≥ 20 与 pnpm
 
-## 常用命令
+常用命令：
 
 ```bash
 pnpm install                # 安装前端依赖
@@ -24,6 +29,8 @@ pnpm build                  # 前端类型检查 + Vite 构建
 ```
 
 ## 目录结构
+
+每个项目自有目录均有符合类型标准的 `README.md`，可用 `python -B scripts/check_readmes.py` 校验。
 
 ```text
 ├── Cargo.toml              # Cargo workspace（成员：src-tauri、crates/core）
@@ -49,5 +56,18 @@ pnpm build                  # 前端类型检查 + Vite 构建
 │   └── icons/              # 应用图标（tauri icon 生成）
 ├── tests/                  # 按需添加的测试（新增测试文件先确认）
 ├── project-development/    # 项目开发规范 Skill（v16）
-└── third_party/            # 只读参考项目浅克隆（不进 Git）
+└── third_party/            # 只读参考项目浅克隆（不进 Git，根 README 入库）
 ```
+
+## 开发规范与文档
+
+- 开发规范 Skill：`project-development/SKILL.md`（接入规则见 `AGENTS.md`，含“先复述确认再开工”与目录 README 规范）。
+- 文档索引与写作约定：`docs/README.md`。
+- 需求基准：`docs/baseline/mvp-requirements.json`；方案草案：`docs/proposals/mvp-v1.md`。
+- 变更记录：`docs/changes/`。
+
+## 许可证
+
+本项目采用 [Apache License 2.0](LICENSE)（Copyright 2026 2513441308）。
+
+参考项目不纳入本项目代码库，其许可证与引用红线（含 `PaperTodo` 非商业限制）见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。

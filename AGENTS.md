@@ -32,14 +32,39 @@
 
 ## 3. 许可证与代码引用红线
 
+本项目采用 **Apache License 2.0**（全文见根目录 `LICENSE`，版权归属与第三方声明见 `THIRD_PARTY_NOTICES.md`）。
+
 - `PaperTodo` 使用 **PolyForm Noncommercial 1.0.0 + 个人职业使用附加许可**，**不是宽松开源许可**：
   - 严禁直接复制、改写或翻译其代码、注释、UI 文案、资源或配置到本项目；
   - 仅可参考抽象交互思路，自行独立实现。
 - MIT 许可项目（`MyToDo`、`pinslip`、`LiteNote`、`OpenStickies`、`widget-rs`、`project-workflow-skills`）：
-  - 允许参考和借鉴实现；若复制或大段改写实质性代码/素材，必须保留对应版权声明与 MIT 许可文本，并在 `THIRD_PARTY_NOTICES` 或对应文件头注明来源。
+  - 允许参考和借鉴实现；若复制或大段改写实质性代码/素材，必须保留对应版权声明与 MIT 许可文本，并在 `THIRD_PARTY_NOTICES.md` 或对应文件头注明来源。
 - `third_party/` 只读参考，禁止直接修改第三方仓库源码；如需修改上游，单独提出并经确认。
+- 向项目新增第三方代码、素材、字体、图标前，必须核对许可证与本项目 Apache-2.0 的兼容性，并登记到 `THIRD_PARTY_NOTICES.md`。
 
-## 4. 网络与 Git 约定
+## 4. 目录 README 规范（项目级扩展规范）
+
+每个项目自有的手写目录都必须有 `README.md`，且 **不同类型的目录使用不同的标准格式**（不能所有目录一个模板）。
+
+- **类型声明**：每个目录 README 顶部第一行必须是 `<!-- readme-type: <类型> -->`，插件/工具靠此识别。
+- **标准类型与必需章节**（`##` 二级标题必须齐全；下方模板见 `docs/README.md`）：
+
+| 类型 | 适用目录 | 必需章节 |
+|---|---|---|
+| `root` | 项目根目录 `README.md` | 项目简介、快速开始、目录结构、开发规范与文档、许可证 |
+| `docs` | `docs/` 及 `docs/{proposals,baseline,changes,incidents,handoffs}/` | 用途与范围、写作与命名规则、当前索引 |
+| `crate` | `crates/` 与每个 `crates/<crate>/` | Crate 定位、职责边界、公开模块、验证命令 |
+| `rust-module` | `src-tauri/`、`src-tauri/src/`、各 Rust 模块目录、`crates/*/src/` | 模块职责、文件与子模块、接口与数据流、错误处理与边界 |
+| `frontend-dir` | `src/` 与 `src/{components,hooks,types,utils}/` | 目录职责、内容清单、依赖与约定 |
+| `asset-config` | `assets/`、`scripts/`、`src-tauri/capabilities/` | 用途、清单、使用与维护约定 |
+| `test` | `tests/` | 测试范围、运行方式、新增约定 |
+| `vendor` | `third_party/` 根（仅根目录说明，不改克隆子仓库） | 参考项目清单、许可证与引用红线、更新方式 |
+
+- **新增/移动/删除目录时**：同步新增或更新该目录 `README.md`、在 `scripts/check_readmes.py` 的 `EXPECTED_TYPES` 登记类型，并运行 `python -B scripts/check_readmes.py` 通过。
+- **豁免目录**（不要求 README，也不允许乱放）：`.git/`、`.github/`、`node_modules/`、`target/`、`dist/`、`user-data/`、`src-tauri/gen/`、`src-tauri/icons/`、`project-development/`（上游规范副本，保持完整性）、`third_party/*/`（克隆的第三方仓库，保持上游原貌）。
+- 空目录不再使用 `.gitkeep`，统一用合规 `README.md` 占位并说明该目录用途。
+
+## 5. 网络与 Git 约定
 
 - 当前环境直连 `github.com:443` 超时，访问 GitHub 需走系统代理 `http://127.0.0.1:12450`（例如 `git -c http.proxy=http://127.0.0.1:12450 ...`）；不要把该临时代理硬编码进项目运行代码。
 - 更新 `third_party/` 参考仓库时使用 `pull --ff-only` 保持干净，不合并进本项目业务分支。

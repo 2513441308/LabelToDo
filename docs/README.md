@@ -1,23 +1,63 @@
+<!-- readme-type: docs -->
 # docs 文档目录规范
 
-本项目按 `project-development` 规范中的文档职责分子文件夹存放，**不在 `docs/` 根目录直接堆放正文文件**（本索引除外）。
+## 用途与范围
 
-| 子目录 | 用途 | 对应规范模板 / 工具 | 命名约定 |
-|---|---|---|---|
-| `proposals/` | 开发草案、方案对比、范围与实施拆分 | `project-development/assets/proposal.md`（`scripts/document.py proposal`） | `<主题>-v<版本>.md`，如 `mvp-v1.md` |
-| `baseline/` | 已获用户确认的需求基准原件（目标、范围、验收编号与判据）及变更版本 | `project-development/assets/baseline.json`、`requirement-baseline` 专项 | `<主题>-requirements.json`（或 `.md`），修订时另存新版本保留旧版 |
-| `changes/` | 已实施变更记录、里程碑记录、问题与进度记录 | `project-development/assets/change.md`（`scripts/document.py change`） | `YYYY-MM-DD-<主题>.md` |
-| `incidents/` | 缺陷/问题登记、十步排障与根因分析记录 | `project-development/assets/incident.md`、`cause.md` | `YYYY-MM-DD-<问题>.md` |
-| `handoffs/` | 跨会话、换模型或阶段交接单 | `project-development/assets/handoff.md`（`scripts/document.py handoff`） | `YYYY-MM-DD-<主题>.md` |
+按 `project-development` 规范中的文档职责分层存放项目文档，**不在 `docs/` 根目录直接堆放正文文件**（本索引与子目录 README 除外）。
 
-## 使用规则
+| 子目录 | 收录内容 | 不收录 |
+|---|---|---|
+| `proposals/` | 开发草案、方案对比、范围与实施拆分 | 已验收的变更流水（放 `changes/`） |
+| `baseline/` | 已获用户确认的需求基准原件（目标、范围、验收编号与判据）各版本 | 未确认的设想（放 `proposals/`） |
+| `changes/` | 已实施变更记录、里程碑记录、问题与进度记录 | 未实施方案（放 `proposals/`） |
+| `incidents/` | 缺陷/问题登记、十步排障与根因分析记录 | 功能变更记录 |
+| `handoffs/` | 跨会话、换模型或阶段交接单 | 长期规范（放 `AGENTS.md`） |
 
-1. 新建上述任一类型文档时，使用 `python -B project-development/scripts/document.py <kind> docs/<子目录>/<文件名> --topic <主题>` 生成模板后填写，不覆盖已有文件。
-2. 需求变化时：旧版基准/草案保留，另存新版本并在新文件中注明“替代关系”和受影响的需求/验收编号（见 `requirement-baseline`）。
-3. 草案状态、实施进度、验收证据分开记录：草案中的“已实施待验”“已验证”必须有对应证据位置，不能只改状态文字。
+## 写作与命名规则
+
+1. 每个子目录的 `README.md` 属于 `docs` 类型（顶部 `<!-- readme-type: docs -->`），必须包含本文件要求的三个必需章节：**用途与范围**、**写作与命名规则**、**当前索引**。
+2. 新建文档时优先用规范脚本生成模板，不覆盖已有文件：
+   - 开发草案：`python -B project-development/scripts/document.py proposal docs/proposals/<主题>-v<版本>.md --topic "<主题>"`
+   - 变更记录：`python -B project-development/scripts/document.py change docs/changes/YYYY-MM-DD-<主题>.md --topic "<主题>"`
+   - 问题单：`python -B project-development/scripts/document.py incident docs/incidents/YYYY-MM-DD-<主题>.md --topic "<主题>"`
+   - 交接单：`python -B project-development/scripts/document.py handoff docs/handoffs/YYYY-MM-DD-<主题>.md --topic "<主题>"`
+   - 需求基准：参照 `project-development/assets/baseline.json` 结构手写/更新 JSON。
+3. 命名约定见各子目录 `README.md`；同一主题更新时保留历史版本或替代关系说明，不静默覆盖用户确认过的基准与验收判据。
+4. 草案/基准/变更中的“状态”和“验收证据”分开写：状态变化必须有对应证据位置，不能只改状态文字。
+
+## 目录 README 标准模板（全项目适用）
+
+规范来源：`AGENTS.md` 第 4 节。校验命令：`python -B scripts/check_readmes.py`（退出码 0 表示全部合规）。
+每个项目的自有手写目录都必须有 `README.md`，**首行写类型标记** `<!-- readme-type: <类型> -->`，并按类型包含下列固定 `##` 章节：
+
+- **`root`（项目根目录）**：`项目简介`、`快速开始`、`目录结构`、`开发规范与文档`、`许可证`。
+  面向首次访问者：讲清定位、功能、环境要求、常用命令、目录导航、规范入口和许可证。
+- **`docs`（`docs/` 及子目录）**：`用途与范围`、`写作与命名规则`、`当前索引`。
+  讲清收录/不收录什么、模板生成与命名规则、维护一个当前文件索引表。
+- **`crate`（Rust workspace 成员目录）**：`Crate 定位`、`职责边界`、`公开模块`、`验证命令`。
+  讲清 crate 名、依赖红线（如不依赖 Tauri/IO）、对外模块清单、可独立运行的 cargo 命令。
+- **`rust-module`（Rust/Tauri 模块目录）**：`模块职责`、`文件与子模块`、`接口与数据流`、`错误处理与边界`。
+  讲清模块归属、文件清单、对外函数/IPC 契约与状态数据流、失败与并发边界。
+- **`frontend-dir`（前端源码目录）**：`目录职责`、`内容清单`、`依赖与约定`。
+  讲清分层规则（组件/hooks/类型/工具）、当前导出内容与 Props/返回值、依赖方向与样式约束。
+- **`asset-config`（资源、脚本、权限配置目录）**：`用途`、`清单`、`使用与维护约定`。
+  讲清文件逐项用途、生成/更新命令、版权与权限最小化约定。
+- **`test`（测试目录）**：`测试范围`、`运行方式`、`新增约定`。
+  讲清覆盖对象、运行命令、按规范“只做必要测试”的新增/审批规则。
+- **`vendor`（`third_party/` 参考仓库根目录）**：`参考项目清单`、`许可证与引用红线`、`更新方式`。
+  讲清参考仓库来源/版本/许可证、禁止复制范围、重新克隆与更新命令；不修改克隆子仓库内容。
+
+**豁免目录**（不要求 README）：`.git/`、`.github/`、`node_modules/`、`target/`、`dist/`、`user-data/`、`src-tauri/gen/`、`src-tauri/icons/`、`project-development/`（上游规范副本，保持完整性）、`third_party/*/`（第三方克隆子仓库）。新增/移动/删除目录时，同步更新 `scripts/check_readmes.py` 的 `EXPECTED_TYPES` 并跑通校验。
 
 ## 当前索引
 
-- 开发草案：[`proposals/mvp-v1.md`](proposals/mvp-v1.md)
-- 需求基准：[`baseline/mvp-requirements.json`](baseline/mvp-requirements.json)
-- 变更记录：[`changes/2026-12-29-init-skeleton.md`](changes/2026-12-29-init-skeleton.md)
+| 路径 | 说明 |
+|---|---|
+| [`proposals/mvp-v1.md`](proposals/mvp-v1.md) | MVP 开发草案 v1（R1–R9、V1–V5、S1–S4），状态：待实施确认 |
+| [`baseline/mvp-requirements.json`](baseline/mvp-requirements.json) | MVP 需求基准原件（已确认要求、决定项、路径边界与验收条件） |
+| [`changes/2026-12-29-init-skeleton.md`](changes/2026-12-29-init-skeleton.md) | 初始化骨架、规范接入、docs 分子目录与 crates 工作区变更记录 |
+| [`proposals/README.md`](proposals/README.md) | 开发草案目录说明 |
+| [`baseline/README.md`](baseline/README.md) | 需求基准目录说明 |
+| [`changes/README.md`](changes/README.md) | 变更记录目录说明 |
+| [`incidents/README.md`](incidents/README.md) | 问题/排障记录目录说明（当前为空目录） |
+| [`handoffs/README.md`](handoffs/README.md) | 交接单目录说明（当前为空目录） |

@@ -1,0 +1,24 @@
+<!-- readme-type: docs -->
+# docs/changes — 变更记录
+
+## 用途与范围
+
+记录已实施的工程变更、里程碑与交付证据（对应 `change-record` 专项与 `project-development/assets/change.md` 模板）。
+
+- 收录：实际改了什么、行为/结构前后差异、验证命令与实测结果、未验证项和后续动作。
+- 不收录：未获确认的方案设想（放 `docs/proposals/`）、缺陷排障过程（放 `docs/incidents/`）。
+
+## 写作与命名规则
+
+- 文件命名：`YYYY-MM-DD-<主题>.md`。
+- 用规范脚本生成模板，不覆盖已有文件：
+  ```bash
+  python -B project-development/scripts/document.py change docs/changes/YYYY-MM-DD-<主题>.md --topic "<主题>"
+  ```
+- 必须如实记录验证证据（命令、结果、环境）和未验证项；只改状态不写证据的变更不算完成。
+
+## 当前索引
+
+| 文件 | 日期 | 范围 |
+|---|---|---|
+| [`2026-12-29-init-skeleton.md`](2026-12-29-init-skeleton.md) | 2026-12-29 | 项目初始化、规范接入、docs 分子目录、crates 工作区 |
