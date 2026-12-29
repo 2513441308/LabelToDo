@@ -18,7 +18,7 @@
 ## 接口与数据流
 
 - `main.rs` → `labeltodo_lib::run()` → 构建 `tauri::Builder`（注册插件、`manage` 应用状态、`invoke_handler`、`setup` 创建托盘/注册快捷键）→ `.run()` 事件循环。
-- 对外 IPC 接口签名以 `docs/proposals/mvp-v1.md` 第 4.2 节契约为准；事件名（如 `passthrough-changed`）在前后端保持一致。
+- 对外 IPC 接口签名以 `docs/proposals/01-待评审/mvp/2026-12-29-MVP开发草案.md` 第 5.3 节契约为准；事件名（如 `passthrough-changed`）在前后端保持一致。
 
 ## 错误处理与边界
 

@@ -7,7 +7,7 @@
 
 ## 文件与子模块
 
-当前仅有本 `README.md`（业务代码尚未实施）。按 `docs/proposals/mvp-v1.md` 第 4.2 节规划，后续拆分为：
+当前仅有本 `README.md`（业务代码尚未实施）。按 `docs/proposals/01-待评审/mvp/2026-12-29-MVP开发草案.md` 第 5.3 节规划，后续拆分为：
 
 | 规划文件 | 提供的 Tauri Commands |
 |---|---|

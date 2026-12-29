@@ -17,7 +17,7 @@
 ## 2. 项目概况
 
 - **项目名**：LabelToDo
-- **定位**：Windows 桌面便签 / 待办标签工具（贴在桌面上记录待办事项），已确认使用 **Tauri 2（Rust 后端 + React/TS 前端）** 实现，方案草案见 `docs/proposals/mvp-v1.md`。
+- **定位**：Windows 桌面便签 / 待办标签工具（贴在桌面上记录待办事项），已确认使用 **Tauri 2（Rust 后端 + React/TS 前端）** 实现，现行方案草案见 `docs/proposals/01-待评审/mvp/2026-12-29-MVP开发草案.md`（总索引 `docs/proposals/README.md`）。
 - **工程结构**：
   - Cargo workspace（根 `Cargo.toml`）：`src-tauri`（Tauri 桌面壳层）+ `crates/core`（`labeltodo-core` 纯 Rust 核心领域类型/规则 crate，不依赖 Tauri/WebView；后续新增纯 Rust 子 crate 放 `crates/<名称>`）。
   - `docs/` 必须按类型分子文件夹存放，不得直接堆在 `docs/` 根目录：`proposals/`（草案）、`baseline/`（需求基准）、`changes/`（变更记录）、`incidents/`（问题/排障）、`handoffs/`（交接单），详见 `docs/README.md`。
@@ -63,6 +63,17 @@
 - **新增/移动/删除目录时**：同步新增或更新该目录 `README.md`、在 `scripts/check_readmes.py` 的 `EXPECTED_TYPES` 登记类型，并运行 `python -B scripts/check_readmes.py` 通过。
 - **豁免目录**（不要求 README，也不允许乱放）：`.git/`、`.github/`、`node_modules/`、`target/`、`dist/`、`user-data/`、`src-tauri/gen/`、`src-tauri/icons/`、`project-development/`（上游规范副本，保持完整性）、`third_party/*/`（克隆的第三方仓库，保持上游原貌）。
 - 空目录不再使用 `.gitkeep`，统一用合规 `README.md` 占位并说明该目录用途。
+
+### 4.1 docs/proposals 组织规范（吸取 CADCraft 文档精华）
+
+`docs/proposals/` 采用“**状态目录 → 专项目录 → 主稿 + 废弃与旧版**”的层级，详细模板与索引维护见 `docs/proposals/README.md`：
+
+1. **四类状态目录固定**：`01-待评审`、`02-部分实施`、`03-待验证`、`04-已实施`。状态变化时用 `git mv` 移动**整个主稿**到新状态下的同名专项目录，**保留 `YYYY-MM-DD-` 首稿日期**，同步更新 `docs/proposals/README.md` 总索引与全仓引用；不复制留副本、不留重复跳转页。
+2. **专项子目录按功能/模块划分**：格式 `docs/proposals/<状态>/<专项名>/YYYY-MM-DD-<中文主题>.md`；同一专项跨状态保持同名（如 `mvp`）。草案正文禁止直接放在 `docs/proposals/` 或状态目录根下。
+3. **一个专项一份主草案**：小修订原地编辑主稿，版本号递增只写在标题与文末修订历史中，**文件名不带版本号，不建版本号子目录**；相关分册/附件放同一专项目录。
+4. **旧版本与废弃方案专门归档**：被整体替代或废弃的方案正文移入该专项的 `废弃与旧版/` 子目录，文件名带 `-v<旧版本号>` 或在文中注明废弃日期/原因/替代稿链接；`废弃与旧版/` 自身有 `README.md` 列明旧稿对照关系，不作为现行入口。
+5. **主稿六项必备内容**：现状与证据、目标/范围/排除项、流程与异常恢复、修改位置/接口/数据格式、难点与方案取舍（多路线时列 2–3 个对比并标推荐）、预期效果与验收（对应 V 编号，区分目标与已验证结果）。
+6. **草案 ≠ 证据**：只有通过真机/独立验证并写入 `docs/changes/` 后，才能把草案移到 `04-已实施` 并宣称完成；`scripts/check_readmes.py` 校验目录结构、README 与草案放置/命名规则。
 
 ## 5. 网络与 Git 约定
 

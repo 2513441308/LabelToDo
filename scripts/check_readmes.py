@@ -43,6 +43,12 @@ EXPECTED_TYPES = {
     "docs/handoffs": "docs",
     "docs/incidents": "docs",
     "docs/proposals": "docs",
+    "docs/proposals/01-待评审": "docs",
+    "docs/proposals/01-待评审/mvp": "docs",
+    "docs/proposals/01-待评审/mvp/废弃与旧版": "docs",
+    "docs/proposals/02-部分实施": "docs",
+    "docs/proposals/03-待验证": "docs",
+    "docs/proposals/04-已实施": "docs",
     "scripts": "asset-config",
     "src": "frontend-dir",
     "src/components": "frontend-dir",
@@ -136,6 +142,38 @@ def run(scope: str | None) -> int:
         missing = [s for s in TYPE_SECTIONS[expected] if s not in headings]
         if missing:
             errors.append(f"[章节缺失] {rel}/README.md ({expected}) 缺少章节: {', '.join(missing)}")
+
+    # 2) docs/proposals 组织规则：状态目录固定、正文必须放在 <状态>/<专项>/ 下、日期命名
+    proposals_root = ROOT / "docs" / "proposals"
+    if proposals_root.is_dir():
+        status_dirs = {p.name for p in proposals_root.iterdir() if p.is_dir()}
+        allowed_status = {"01-待评审", "02-部分实施", "03-待验证", "04-已实施"}
+        for name in sorted(status_dirs - allowed_status):
+            if scope is None or f"docs/proposals/{name}".startswith(scope):
+                errors.append(f"[草案状态目录] docs/proposals/{name} 不在固定四类状态中: {', '.join(sorted(allowed_status))}")
+        name_re = re.compile(r"^\d{4}-\d{2}-\d{2}-.+\.md$")
+        archive_names = {"README.md"}
+        for md in sorted(proposals_root.rglob("*.md")):
+            rel = md.relative_to(ROOT).as_posix()
+            if scope and not rel.startswith(scope + "/") and rel != scope:
+                continue
+            parts = md.relative_to(proposals_root).parts
+            if md.name == "README.md":
+                continue
+            if len(parts) == 1:
+                errors.append(f"[草案位置] {rel} 必须放在 docs/proposals/<状态>/<专项>/ 下，不能直接平铺")
+                continue
+            if parts[0] not in allowed_status:
+                continue  # 已在上面报告状态目录错误
+            if len(parts) == 2:
+                errors.append(f"[草案位置] {rel} 必须放在 docs/proposals/<状态>/<专项>/ 下，不能直接放在状态目录根")
+                continue
+            in_archive = len(parts) >= 4 and parts[2] == "废弃与旧版"
+            if in_archive:
+                if not name_re.match(md.name) and not md.name.endswith("-废弃.md"):
+                    errors.append(f"[草案命名] {rel} 旧稿/废弃稿命名应为 YYYY-MM-DD-<主题>[-v<版本>|-废弃].md")
+            elif not name_re.match(md.name):
+                errors.append(f"[草案命名] {rel} 主稿命名应为 YYYY-MM-DD-<中文主题>.md（版本写在标题内，不用版本号文件名）")
 
     if errors:
         for e in errors:

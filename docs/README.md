@@ -7,7 +7,7 @@
 
 | 子目录 | 收录内容 | 不收录 |
 |---|---|---|
-| `proposals/` | 开发草案、方案对比、范围与实施拆分 | 已验收的变更流水（放 `changes/`） |
+| `proposals/` | 开发草案，按 `01-待评审`/`02-部分实施`/`03-待验证`/`04-已实施` → `<专项>/` 归档，旧版入 `<专项>/废弃与旧版/`（规则见 [`proposals/README.md`](proposals/README.md)） | 已验收的变更流水（放 `changes/`） |
 | `baseline/` | 已获用户确认的需求基准原件（目标、范围、验收编号与判据）各版本 | 未确认的设想（放 `proposals/`） |
 | `changes/` | 已实施变更记录、里程碑记录、问题与进度记录 | 未实施方案（放 `proposals/`） |
 | `incidents/` | 缺陷/问题登记、十步排障与根因分析记录 | 功能变更记录 |
@@ -53,11 +53,14 @@
 
 | 路径 | 说明 |
 |---|---|
-| [`proposals/mvp-v2.md`](proposals/mvp-v2.md) | MVP 开发草案 v2（当前待确认版本：模块/接口/事件/验收步骤完整方案） |
-| [`proposals/mvp-v1.md`](proposals/mvp-v1.md) | MVP 开发草案 v1（历史版本，被 v2 替代） |
+| [`proposals/README.md`](proposals/README.md) | 开发草案总索引（状态 → 专项 → 主稿） |
+| [`proposals/01-待评审/mvp/2026-12-29-MVP开发草案.md`](proposals/01-待评审/mvp/2026-12-29-MVP开发草案.md) | MVP 开发草案 v2（现行主稿，待确认） |
+| [`proposals/01-待评审/mvp/废弃与旧版/`](proposals/01-待评审/mvp/废弃与旧版/README.md) | MVP 旧版草案归档（v1 历史版本） |
 | [`baseline/mvp-requirements.json`](baseline/mvp-requirements.json) | MVP 需求基准原件（已确认要求、决定项、路径边界与验收条件） |
 | [`changes/2026-12-29-init-skeleton.md`](changes/2026-12-29-init-skeleton.md) | 初始化骨架、规范接入、docs 分子目录与 crates 工作区变更记录 |
-| [`proposals/README.md`](proposals/README.md) | 开发草案目录说明 |
+| [`changes/2026-12-29-dir-readmes-and-apache-license.md`](changes/2026-12-29-dir-readmes-and-apache-license.md) | 分类目录 README 标准、校验脚本与 Apache-2.0 许可 |
+| [`changes/2026-12-29-proposals-status-folders.md`](changes/2026-12-29-proposals-status-folders.md) | 草案按状态/专项归档与旧版/废弃目录规则（吸取 CADCraft 规范） |
+| [`proposals/README.md`](proposals/README.md) | 开发草案目录说明、状态流转与旧版归档规则 |
 | [`baseline/README.md`](baseline/README.md) | 需求基准目录说明 |
 | [`changes/README.md`](changes/README.md) | 变更记录目录说明 |
 | [`incidents/README.md`](incidents/README.md) | 问题/排障记录目录说明（当前为空目录） |

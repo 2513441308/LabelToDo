@@ -8,7 +8,7 @@ Windows 桌面待办标签工具：把待办贴在桌面上，支持半透明鼠
 - **技术栈**：Rust + Tauri 2 + React + TypeScript + Vite
 - **数据存储**：本地 JSON（便携模式，保存在可执行文件所在目录的 `user-data/` 下）
 - **开发规范**：见 `AGENTS.md` 与 `project-development/SKILL.md`
-- **方案草案**：见 `docs/proposals/mvp-v1.md`（文档索引与目录规则见 `docs/README.md`）
+- **方案草案**：见 `docs/proposals/01-待评审/mvp/2026-12-29-MVP开发草案.md`（总索引与目录规则见 `docs/proposals/README.md`）
 
 ## 快速开始
 
@@ -63,7 +63,7 @@ pnpm build                  # 前端类型检查 + Vite 构建
 
 - 开发规范 Skill：`project-development/SKILL.md`（接入规则见 `AGENTS.md`，含“先复述确认再开工”与目录 README 规范）。
 - 文档索引与写作约定：`docs/README.md`。
-- 需求基准：`docs/baseline/mvp-requirements.json`；方案草案：`docs/proposals/mvp-v1.md`。
+- 需求基准：`docs/baseline/mvp-requirements.json`；方案草案总索引：`docs/proposals/README.md`（现行 MVP 主稿：`docs/proposals/01-待评审/mvp/2026-12-29-MVP开发草案.md`）。
 - 变更记录：`docs/changes/`。
 
 ## 许可证

@@ -10,7 +10,7 @@ LabelToDo 的 Web 前端入口目录（React 19 + TypeScript + Vite），运行�
 | 路径 | 说明 |
 |---|---|
 | `main.tsx` | React 挂载入口（`StrictMode`），引入全局样式 |
-| `App.tsx` | 根组件；当前为工程骨架占位卡片，业务视图按 `docs/proposals/mvp-v1.md` 实现 |
+| `App.tsx` | 根组件；当前为工程骨架占位卡片，业务视图按 `docs/proposals/01-待评审/mvp/2026-12-29-MVP开发草案.md` 实现 |
 | `styles.css` | 全局与透明卡片样式（`html/body/#root` 保持 `transparent`，圆角背景画在 `.card` 上） |
 | `components/` | 可复用 UI 组件（标题栏、任务列表、任务项、输入框） |
 | `hooks/` | React Hooks（任务状态与持久化防抖、穿透模式事件订阅） |

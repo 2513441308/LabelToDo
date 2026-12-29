@@ -22,3 +22,5 @@
 | 文件 | 日期 | 范围 |
 |---|---|---|
 | [`2026-12-29-init-skeleton.md`](2026-12-29-init-skeleton.md) | 2026-12-29 | 项目初始化、规范接入、docs 分子目录、crates 工作区 |
+| [`2026-12-29-dir-readmes-and-apache-license.md`](2026-12-29-dir-readmes-and-apache-license.md) | 2026-12-29 | 分类目录 README 标准、校验脚本、Apache-2.0 许可 |
+| [`2026-12-29-proposals-status-folders.md`](2026-12-29-proposals-status-folders.md) | 2026-12-29 | 草案按状态/专项归档与废弃旧版目录规则、校验更新 |
