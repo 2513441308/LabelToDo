@@ -9,7 +9,7 @@
 
 | 文件 | 覆盖窗口与权限 |
 |---|---|
-| `default.json` | `windows: ["main"]`；权限：`core:default`、`core:window:allow-start-dragging`、`set-position`/`set-size`/`inner-position`/`outer-position`/`inner-size`/`outer-size`、`set-always-on-top`、`set-ignore-cursor-events`、`show`、`hide`、`set-focus`、`global-shortcut:default` |
+| `default.json` | `windows: ["main"]`；权限：`core:default`、`core:window:allow-start-dragging`、`set-position`/`set-size`/`inner-position`/`outer-position`/`inner-size`/`outer-size`、`set-always-on-top`、`set-ignore-cursor-events`、`show`、`hide`、`set-focus`、`start-resize-dragging`、`global-shortcut:default`（事件监听由 `core:default` 涵盖）（事件监听包含在 `core:default` 内） |
 
 ## 使用与维护约定
 

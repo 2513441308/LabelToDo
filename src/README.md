@@ -10,15 +10,16 @@ LabelToDo 的 Web 前端入口目录（React 19 + TypeScript + Vite），运行�
 | 路径 | 说明 |
 |---|---|
 | `main.tsx` | React 挂载入口（`StrictMode`），引入全局样式 |
-| `App.tsx` | 根组件；当前为工程骨架占位卡片，业务视图按 `docs/proposals/01-待评审/mvp/2026-12-29-MVP开发草案.md` 实现 |
-| `styles.css` | 全局与透明卡片样式（`html/body/#root` 保持 `transparent`，圆角背景画在 `.card` 上） |
-| `components/` | 可复用 UI 组件（标题栏、任务列表、任务项、输入框） |
-| `hooks/` | React Hooks（任务状态与持久化防抖、穿透模式事件订阅） |
-| `types/` | 与 Rust `labeltodo-core` serde 结构对齐的 TypeScript 类型 |
-| `utils/` | 纯前端工具函数（时间/文本处理、拖拽辅助等） |
+| `App.tsx` | 根组件：组装 `useTasks` / `usePassthrough` / `useWindowSettings`，渲染标题栏、新建输入框、错误/启动提示条、任务列表、状态栏与无边框缩放把手 |
+| `styles.css` | 透明基线、普通态卡片、穿透只读态（半透明背景+高对比文字阴影）及缩放把手样式 |
+| `components/` | `TitleBar.tsx`、`TaskList.tsx`、`TaskItem.tsx` |
+| `hooks/` | `useTasks.ts`、`usePassthrough.ts`、`useWindowSettings.ts` |
+| `types/` | `index.ts`：与 Rust `labeltodo-core` serde 结构对齐的 TypeScript 类型 |
+| `utils/` | `index.ts`：任务文本校验、客户端 UUID、按 ID 重排等纯函数 |
 
 ## 依赖与约定
 
 - 依赖方向：组件 → hooks → Tauri API（`@tauri-apps/api/core` 的 `invoke` 与 `@tauri-apps/api/event`）→ Rust IPC；子目录之间不反向引用 `App.tsx`。
-- 穿透模式（`passthrough`）下根卡片切换为只读样式，隐藏或禁用一切可交互控件，并配合后端 `set_ignore_cursor_events(true)` 实现点击穿透。
-- 修改后需通过 `pnpm build`（包含 `tsc` 严格类型检查与 `vite build`）。
+- 穿透模式（`passthrough`）下根卡片挂载 `.card-passthrough`，背景使用 `rgba(18,22,30,settings.passthroughOpacity)`（默认 0.30），文字带阴影高对比展示，隐藏输入框、按钮、勾选框、拖拽手柄与状态栏，配合后端 `set_ignore_cursor_events(true)` 实现点击穿透。
+- 中文输入法保护：新建输入框和双击编辑输入框均通过 `compositionstart`/`compositionend` 跟踪组合输入状态，并检查 `e.nativeEvent.isComposing || keyCode === 229`，防止拼音选词回车提前提交任务。
+- 修改后需通过 `pnpm build`（`tsc` 严格类型检查 + `vite build`）。

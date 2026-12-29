@@ -7,22 +7,21 @@
 
 ## 文件与子模块
 
-当前仅有本 `README.md`（业务代码尚未实施）。按 `docs/proposals/01-待评审/mvp/2026-12-29-MVP开发草案.md` 第 5.3 节规划，后续拆分为：
-
-| 规划文件 | 提供的 Tauri Commands |
+| 文件 | 提供的 Tauri Commands |
 |---|---|
-| `mod.rs` | 模块声明与命令函数 re-export，统一在 `lib.rs` 的 `generate_handler!` 注册 |
-| `tasks.rs` | `load_state`、`save_tasks` |
-| `settings.rs` | `save_settings`、`set_always_on_top` |
-| `window.rs` | `set_passthrough`、`get_passthrough` |
+| `mod.rs` | `pub mod` 声明 `settings`、`tasks`、`window`（`lib.rs` 中按完整路径注册到 `generate_handler!`） |
+| `tasks.rs` | `load_state`（返回 `LoadState`）、`save_tasks`（校验后先原子落盘成功再更新内存） |
+| `settings.rs` | `save_settings`（`sanitize_settings` 后原子写盘）、`set_always_on_top`（改窗口置顶+保存设置+同步托盘勾选项） |
+| `window.rs` | `set_passthrough`（调用 `window::passthrough::set_passthrough`）、`get_passthrough`（读取运行时布尔状态） |
 
 ## 接口与数据流
 
-- 入参出参使用 `serde` 序列化结构，字段 `camelCase`；复杂状态通过 `tauri::State<'_, AppState>` 注入，命令层本身保持薄封装。
-- 写类命令的数据流：前端提交完整任务/设置快照 → 校验合法性 → 更新 `AppState` 内存快照 → 调用 `storage` 原子写 JSON → 成功返回；写盘失败时返回错误并保持内存与磁盘状态可解释（在响应或错误中告知未持久化）。
-- 窗口类命令统一委托给 `crate::window` 模块执行，保证与快捷键、托盘菜单走同一实现。
+- 入参出参由 Tauri 命令宏自动 camelCase 序列化（`loadState` / `settings` / `tasks` / `enabled`），复杂状态通过 `tauri::State<'_, AppState>` 注入。
+- 写类命令数据流：前端提交数据 → 校验与规范化 → `storage` 原子写 JSON → 成功后更新 `AppState` 内存缓存 → 返回 `Ok`。
+- 窗口类命令委托给 `crate::window` 模块执行，与快捷键、托盘菜单共用同一实现。
 
 ## 错误处理与边界
 
-- 参数不合法（如空文本超长、尺寸小于最小限制）在命令层直接返回 `Err`，不写入磁盘。
-- 不使用 `unwrap()` 处理用户输入或外部状态锁；获取互斥锁失败时返回错误字符串，避免死锁或崩溃扩散。
+- 空白文本、超长文本、重复 ID 在命令层返回 `Err`，不写入磁盘。
+- 不使用 `unwrap()` 处理用户输入或 `Mutex` 锁；获取锁失败返回中文错误字符串。
+- `set_always_on_top` 即使写盘失败窗口置顶也已切换，错误信息明确提示“保存置顶设置失败”供前端提示。

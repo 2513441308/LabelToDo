@@ -3,20 +3,18 @@
 
 ## 目录职责
 
-存放 LabelToDo 前端的展示与交互组件（React 函数组件）。组件只负责渲染和响应用户交互，复杂持久化/IPC 逻辑通过 Props 回调或上层 hooks 注入。
+存放 LabelToDo 前端的展示与交互组件（React 函数组件）。组件只负责渲染和响应用户交互，持久化/IPC 逻辑由上层 hooks 注入。
 
 ## 内容清单
 
-当前为预留目录（尚无组件文件）。按 `docs/proposals/01-待评审/mvp/2026-12-29-MVP开发草案.md` 第 5.4 节规划：
-
-| 规划文件 | 职责 |
+| 文件 | 职责 |
 |---|---|
-| `TitleBar.tsx` | 卡片顶部拖拽区（`data-tauri-drag-region`）、置顶按钮、穿透切换按钮、隐藏到托盘按钮 |
-| `TaskList.tsx` | 任务列表容器，集成 `@dnd-kit/sortable` 拖拽排序上下文 |
-| `TaskItem.tsx` | 单条待办：完成勾选框、文字展示/双击编辑、删除按钮、拖拽手柄 |
+| `TitleBar.tsx` | 卡片标题栏（`data-tauri-drag-region`）、待办计数徽标、置顶按钮、穿透切换按钮（仅普通态显示）与隐藏到托盘按钮（`×`） |
+| `TaskList.tsx` | 集成 `@dnd-kit/core` `DndContext` 与 `@dnd-kit/sortable` `SortableContext` 的任务列表容器；空列表显示提示文案；穿透态直接渲染只读列表 |
+| `TaskItem.tsx` | 单条待办：拖拽手柄、勾选框、双击编辑输入框（支持 `Esc` 取消、`Enter` 提交、失焦提交，带 IME 组合输入保护）、删除按钮；穿透态仅渲染 `readonly-text` 纯文本 |
 
 ## 依赖与约定
 
-- 组件只引用 `src/types/` 中的类型和必要的纯函数工具；不在组件内部直接 `invoke` 写文件。
-- 穿透/只读模式由上层传入 `passthrough: boolean` prop：为 `true` 时不渲染输入框、勾选框与删除按钮（或强制 `disabled` 且隐藏），确保只读视觉与数据一致。
-- 所有自定义窗口按钮需避免继承标题栏的拖拽区域属性（按钮本身不要放 `data-tauri-drag-region`），保证点击可用。
+- 组件只引用 `src/types/` 类型，不直接 `invoke` 写文件；回调（`onToggle`、`onSaveText`、`onRemove`、`onReorder`）由 `App.tsx` 从 `useTasks` 传入。
+- 穿透/只读模式由 `passthrough: boolean` prop 控制：为 `true` 时渲染 `readonly-text`（带 `✓` / `·` 前缀，已完成项加删除线），彻底不渲染编辑与操作控件。
+- 自定义窗口按钮不继承标题栏 `data-tauri-drag-region`，保证按钮点击可用。

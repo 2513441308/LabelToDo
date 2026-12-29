@@ -17,7 +17,7 @@
 ## 2. 项目概况
 
 - **项目名**：LabelToDo
-- **定位**：Windows 桌面便签 / 待办标签工具（贴在桌面上记录待办事项），已确认使用 **Tauri 2（Rust 后端 + React/TS 前端）** 实现，现行方案草案见 `docs/proposals/01-待评审/mvp/2026-12-29-MVP开发草案.md`（总索引 `docs/proposals/README.md`）。
+- **定位**：Windows 桌面便签 / 待办标签工具（贴在桌面上记录待办事项），已确认使用 **Tauri 2（Rust 后端 + React/TS 前端）** 实现，现行方案草案见 `docs/proposals/03-待验证/mvp/2026-12-29-MVP开发草案.md`（总索引 `docs/proposals/README.md`）。
 - **工程结构**：
   - Cargo workspace（根 `Cargo.toml`）：`src-tauri`（Tauri 桌面壳层）+ `crates/core`（`labeltodo-core` 纯 Rust 核心领域类型/规则 crate，不依赖 Tauri/WebView；后续新增纯 Rust 子 crate 放 `crates/<名称>`）。
   - `docs/` 必须按类型分子文件夹存放，不得直接堆在 `docs/` 根目录：`proposals/`（草案）、`baseline/`（需求基准）、`changes/`（变更记录）、`incidents/`（问题/排障）、`handoffs/`（交接单），详见 `docs/README.md`。

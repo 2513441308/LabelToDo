@@ -9,35 +9,37 @@
 
 | 路径 | 说明 |
 |---|---|
-| `Cargo.toml` | 包与 crate 配置；依赖 `tauri`（启用 `tray-icon`）、`tauri-plugin-global-shortcut`、`serde`、`serde_json`、`labeltodo-core` |
+| `Cargo.toml` | 包与 crate 配置；依赖 `tauri`（`tray-icon`）、`tauri-plugin-global-shortcut`、`serde`、`serde_json`、`labeltodo-core` |
 | `build.rs` | Tauri 构建脚本（生成上下文与权限 schema） |
 | `tauri.conf.json` | 窗口（无边框/透明/置顶/隐藏任务栏）与 NSIS 打包配置（位于 `bundle.windows.nsis`） |
-| `capabilities/default.json` | 主窗口权限白名单（最小权限原则，不开放前端 fs 权限） |
+| `capabilities/default.json` | 主窗口权限白名单（含窗口拖拽/缩放/置顶/显隐/事件/全局快捷键权限） |
 | `src/main.rs` | 桌面二进制入口，调用 `labeltodo_lib::run()` |
-| `src/lib.rs` | Tauri Builder 组装入口（插件、托盘、命令、快捷键、状态管理） |
-| `src/commands/` | IPC 命令处理模块 |
-| `src/storage/` | `user-data/` 路径解析与 JSON 原子持久化模块 |
-| `src/window/` | 窗口行为、穿透切换、位置记忆、托盘菜单模块 |
+| `src/lib.rs` | Tauri Builder 组装入口（全局快捷键插件、`AppState` 管理、`setup` 初始化存储/窗口恢复/托盘/快捷键、`on_window_event` 拦截关闭隐藏与几何防抖保存） |
+| `src/commands/` | IPC 命令模块：`tasks.rs`、`settings.rs`、`window.rs` |
+| `src/storage/` | `user-data/` 路径解析、原子写入与损坏备份恢复模块 |
+| `src/window/` | 穿透、位置、托盘、快捷键与全局 `AppState` 模块 |
 | `icons/` | `tauri icon` 生成的应用图标（由工具生成，豁免手写 README） |
 | `gen/` | Tauri 构建生成的 schema（自动生成，豁免 README，不进 Git） |
 
 ## 接口与数据流
 
-- 前端 → `invoke`（`src/commands/`）→ 调用领域规则（`labeltodo-core`）→ 更新内存状态 / 调用 `src/storage/` 写 JSON / 调用 `src/window/` 改窗口状态 → 返回结果或 emit 事件通知前端。
-- `user-data/` 位置：正式版位于 `LabelToDo.exe` 同目录的 `user-data/`；开发调试版（`target/` 下运行）落到项目根目录 `user-data/`。
-- 快捷键与托盘事件在 Rust 侧直接调用 `src/window/` 的统一入口，与前端按钮走同一条穿透切换逻辑。
+- 前端 → `invoke`（`src/commands/`）→ 调用领域规则（`labeltodo-core`）→ 调用 `src/storage/` 写 JSON 并更新内存 → 或调用 `src/window/` 改窗口状态并 emit 事件通知前端。
+- `user-data/` 位置：正式 release 可执行文件同目录 `user-data/`；调试构建（`target/debug` 下运行）默认落到项目根 `user-data/`；环境变量 `LABELTODO_DATA_DIR` 可覆盖目录（用于隔离测试）。
+- 全局快捷键、托盘菜单与前端按钮统一调用 `src/window/` 的同一入口切换穿透/置顶/显隐。
 
 ## 错误处理与边界
 
-- 文件写入失败（如目录只读、磁盘满）返回 `Result<..., String>` 给前端提示，不 panic；内存态与磁盘写入失败状态需让前端可见。
-- 损坏的 JSON 文件先改名备份（`*.corrupt-<时间戳>.json`）再使用默认值启动，绝不静默覆盖唯一副本。
-- 穿透状态下禁止隐藏托盘图标或注销全局快捷键，确保用户始终能退出穿透（`Ctrl+Alt+G` / 托盘菜单）。
+- 文件写入失败（如目录只读、磁盘满）返回面向用户的中文 `Err(String)` 给前端显示提示条，不 panic；写盘失败时不更新内存已持久化快照。
+- 损坏 JSON 启动时改名备份为 `*.corrupt-<毫秒>.json` 后用默认值启动，并通过 `load_state` 的 `startupNotice` 提示一次。
+- 穿透状态下托盘与全局快捷键始终可用；快捷键注册冲突时降级到托盘与 UI 按钮并在 `startupNotice` 提示。
+- 点窗口关闭按钮或系统关闭请求时隐藏到托盘；只有托盘“退出 LabelToDo”会置 `exiting` 标志并真正退出进程（退出前 flush 窗口几何并给前端 350ms 落盘防抖任务）。
 
 ## 验证命令
 
 在仓库根目录执行：
 
 ```bash
-cargo check --workspace
-cargo clippy -p labeltodo --all-targets
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+pnpm tauri build
 ```

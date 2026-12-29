@@ -1,5 +1,5 @@
 <!-- readme-type: docs -->
-# docs/proposals/01-待评审/mvp/废弃与旧版 — MVP 旧版与废弃方案
+# docs/proposals/03-待验证/mvp/废弃与旧版 — MVP 旧版与废弃方案
 
 ## 用途与范围
 

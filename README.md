@@ -8,7 +8,7 @@ Windows 桌面待办标签工具：把待办贴在桌面上，支持半透明鼠
 - **技术栈**：Rust + Tauri 2 + React + TypeScript + Vite
 - **数据存储**：本地 JSON（便携模式，保存在可执行文件所在目录的 `user-data/` 下）
 - **开发规范**：见 `AGENTS.md` 与 `project-development/SKILL.md`
-- **方案草案**：见 `docs/proposals/01-待评审/mvp/2026-12-29-MVP开发草案.md`（总索引与目录规则见 `docs/proposals/README.md`）
+- **方案草案**：见 `docs/proposals/03-待验证/mvp/2026-12-29-MVP开发草案.md`（总索引与目录规则见 `docs/proposals/README.md`）
 
 ## 快速开始
 
@@ -24,9 +24,26 @@ Windows 桌面待办标签工具：把待办贴在桌面上，支持半透明鼠
 pnpm install                # 安装前端依赖
 pnpm tauri dev              # 开发模式运行（user-data/ 写入项目根目录）
 pnpm tauri build            # 打包 NSIS 安装包（配置在 bundle.windows.nsis，产物在 target/release/bundle/）
-cargo check --workspace                         # Rust 整个 workspace 静态编译检查
+cargo test --workspace      # 运行领域规则与存储层单元测试
+cargo check --workspace     # Rust 整个 workspace 静态编译检查
 pnpm build                  # 前端类型检查 + Vite 构建
+python -B scripts/check_readmes.py  # 目录 README 与草案归档规范检查
 ```
+
+打包产物路径：
+- 可执行文件：`target/release/labeltodo.exe`（单独复制到任意非系统保护目录运行即为便携模式，同目录生成 `user-data/`）
+- NSIS 安装包：`target/release/bundle/nsis/LabelToDo_0.1.0_x64-setup.exe`（`currentUser` 安装，安装目录同级的 `user-data/` 可写；请勿把程序放到 `C:\Program Files` 等需要管理员权限写入的目录）
+
+## 使用说明
+
+- **新增待办**：在顶部输入框输入内容按 `Enter`（中文输入法候选词确认阶段的回车不会误提交）或点“添加”。
+- **编辑 / 完成 / 删除 / 排序**：双击文字编辑（`Enter` 提交、`Esc` 取消、失焦自动保存）；勾选左侧方框标记完成；点右侧 `×` 删除；按住左侧 `⠿` 拖拽排序。
+- **移动 / 缩放**：按住顶部标题栏拖动；鼠标按住卡片右/下/左边缘或右下角调整大小；位置尺寸自动记忆。
+- **半透明穿透只读模式**：
+  - 开启：按 `Ctrl+Alt+G`、点右上角 `👁` 按钮或右键托盘图标选“进入穿透模式”。开启后背景变淡（默认 30% 不透明度）、文字清晰可读，鼠标点击直接落到卡片后面的软件上（只读）。
+  - 退出穿透：再按一次 `Ctrl+Alt+G`、右键托盘选“退出穿透模式”，或在穿透态按 `Ctrl+Alt+N`（自动退出穿透并聚焦新建输入框）。
+  - 每次启动默认处于普通可交互模式（不穿透）。
+- **隐藏与退出**：点右上角 `×` 只是隐藏到系统托盘，不退出进程；左键单击托盘图标显示/隐藏，右键托盘图标点“退出 LabelToDo”彻底退出并保存数据。
 
 ## 目录结构
 
@@ -63,7 +80,7 @@ pnpm build                  # 前端类型检查 + Vite 构建
 
 - 开发规范 Skill：`project-development/SKILL.md`（接入规则见 `AGENTS.md`，含“先复述确认再开工”与目录 README 规范）。
 - 文档索引与写作约定：`docs/README.md`。
-- 需求基准：`docs/baseline/mvp-requirements.json`；方案草案总索引：`docs/proposals/README.md`（现行 MVP 主稿：`docs/proposals/01-待评审/mvp/2026-12-29-MVP开发草案.md`）。
+- 需求基准：`docs/baseline/mvp-requirements.json`；方案草案总索引：`docs/proposals/README.md`（现行 MVP 主稿：`docs/proposals/03-待验证/mvp/2026-12-29-MVP开发草案.md`）。
 - 变更记录：`docs/changes/`。
 
 ## 许可证

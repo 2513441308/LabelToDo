@@ -7,16 +7,14 @@
 
 ## 内容清单
 
-当前为预留目录（尚无 hook 文件）。按 `docs/proposals/01-待评审/mvp/2026-12-29-MVP开发草案.md` 第 5.3–5.4 节规划：
-
-| 规划文件 | 职责 |
+| 文件 | 职责 |
 |---|---|
-| `useTasks.ts` | 启动时调用 `load_state` 获取任务；本地增/删/改/勾选/重排后立即更新 UI 并按约 300ms 防抖调用 `save_tasks`；暴露保存错误 |
-| `usePassthrough.ts` | 维护 `passthrough` 布尔状态；调用 `set_passthrough` 命令，订阅后端 `passthrough-changed` 事件，窗口聚焦时用 `get_passthrough` 校对状态 |
-| `useWindowSettings.ts` | 置顶状态、位置/尺寸变化防抖保存（`save_settings`） |
+| `useTasks.ts` | 挂载时 `invoke('load_state')` 获取 `{ tasks, settings, startupNotice }`；提供 `addTask`、`toggleTask`、`updateTaskText`、`removeTask`、`reorderTasks`、`flushSave`；本地修改 300ms 防抖调用 `save_tasks`，失败时保留内存数据并暴露 `saveError`；监听 `flush-before-exit` 立即保存未落盘修改；暴露 `dismissStartupNotice` |
+| `usePassthrough.ts` | 维护 `passthrough` 状态；调用 `set_passthrough` 与订阅 `passthrough-changed` 事件；进入穿透前（含快捷键/托盘触发）先执行回调（提交保存并 blur 输入框）；窗口 `focus` 时用 `get_passthrough` 校对状态 |
+| `useWindowSettings.ts` | 调用 `set_always_on_top` 并更新本地 `settings`；调用 `getCurrentWindow().hide()` 隐藏到托盘 |
 
 ## 依赖与约定
 
-- 每个 hook 的副作用（订阅事件、防抖定时器）必须在 cleanup 中清理（`unlisten`、清除 timer），防止热更新或重挂载产生重复监听。
-- 保存失败时保留当前内存中的任务内容并向调用方暴露 `error`（用于界面提示），不得静默回滚丢弃用户刚输入的内容。
-- 业务数据模型类型统一从 `src/types/` 导入。
+- 所有副作用（事件订阅、防抖定时器、窗口事件监听）在 `useEffect` cleanup 中清理（`unlisten`、清除 timer），防止重挂载产生重复监听。
+- `useTasks` 用串行 Promise 链执行写盘并配合 `dirtyRef` 标记，避免慢写盘与后续快速编辑竞争；保存失败时保留内存任务并展示 `saveError`，不静默回滚。
+- 数据类型统一从 `src/types/index.ts` 导入。

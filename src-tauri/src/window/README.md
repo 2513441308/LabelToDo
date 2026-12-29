@@ -3,28 +3,28 @@
 
 ## 模块职责
 
-统一管理主窗口的桌面行为：鼠标穿透只读切换、置顶切换、位置与尺寸持久化恢复（含屏幕外回收）、系统托盘菜单与左键交互、全局快捷键注册回调。窗口状态的唯一权威来源在 Rust 侧。
+统一管理主窗口的桌面行为：鼠标穿透只读切换、置顶切换、位置与尺寸持久化恢复（含多屏可见性回收）、系统托盘菜单与左键交互、全局快捷键注册回调，以及全局 `AppState` 定义。窗口状态的唯一权威来源在 Rust 侧。
 
 ## 文件与子模块
 
-当前仅有本 `README.md`（业务代码尚未实施）。规划文件：
-
-| 规划文件 | 职责 |
+| 文件 | 职责 |
 |---|---|
-| `mod.rs` | 公开 `set_passthrough`、`get_passthrough`、`toggle_passthrough`、`set_always_on_top` 函数与运行时状态 |
-| `passthrough.rs` | 穿透切换核心：`set_ignore_cursor_events(bool)` 与 `emit("passthrough-changed", bool)` 的固定顺序 |
-| `position.rs` | 监听 `tauri://move` / `tauri://resize`，校验目标矩形是否在现有显示器可视区域内，防外接屏拔掉后窗口丢失 |
-| `tray.rs` | `TrayIconBuilder` 创建托盘与菜单（显示卡片、进入/退出穿透、置顶开关、退出应用），图标左键点击切换窗口显隐 |
-| `shortcuts.rs` | 使用 `tauri-plugin-global-shortcut` 注册 `Ctrl+Alt+G`（切换穿透）与 `Ctrl+Alt+N`（新建任务） |
+| `mod.rs` | `AppState`（`storage`、`inner: Mutex<AppData>`、`tray`、`exiting`、`geometry_generation`）、`AppData`、`TrayControls`、`restore_on_startup` |
+| `passthrough.rs` | `set_passthrough`、`toggle_passthrough`、`update_tray_label` 与事件常量 `EVENT_PASSTHROUGH_CHANGED` |
+| `position.rs` | `restore_position`（含多屏可见性检测 `is_rect_visible_on_any_monitor` 与居中回退）、`schedule_geometry_save`（500ms 代数防抖）、`flush_geometry` |
+| `tray.rs` | `init_tray`、`toggle_window_visibility`、`request_exit` 与菜单 ID 常量 |
+| `shortcuts.rs` | `register_shortcuts`、`parse_shortcut`、`handle_shortcut`（区分 `ShortcutEvent.state == Pressed`）与 `request_new_task` |
 
 ## 接口与数据流
 
-- **进入穿透**：先 emit `passthrough-changed(true)` 让前端切换为只读样式 → `window.set_ignore_cursor_events(true)` → 更新托盘菜单文案为“退出穿透模式”。
-- **退出穿透**（快捷键、托盘或前端命令均走同一函数）：先 `window.set_ignore_cursor_events(false)` → emit `passthrough-changed(false)` → 恢复托盘菜单文案。
-- **启动恢复**：程序启动时强制不处于穿透模式（`ignore_cursor_events = false`），位置尺寸取自 `settings.json` 并做屏幕可见性检查，越界则回主屏默认位置。
+- **进入穿透**：若窗口隐藏先 `show()`+`set_focus()` → emit `passthrough-changed(true)` → `set_ignore_cursor_events(true)` → 写入 `AppState.passthrough=true` 并把托盘项文案改为“退出穿透模式”；若 `set_ignore_cursor_events` 失败则回发 `false` 并返回 `Err`。
+- **退出穿透**：先 `set_ignore_cursor_events(false)` → emit `passthrough-changed(false)` → 写入 `passthrough=false` 并把托盘文案改为“进入穿透模式”。
+- **托盘菜单项**：`显示 / 隐藏卡片`（左键单击托盘图标为显隐/聚焦切换）、`进入穿透模式`/`退出穿透模式`、`窗口置顶`（勾选菜单项）、`退出 LabelToDo`。
+- **全局快捷键**：`Ctrl+Alt+G` 切换穿透；`Ctrl+Alt+N` 若处于穿透则先退出穿透，再 `show()`+`set_focus()` 并 emit `new-task-requested` 让前端聚焦新建输入框。
+- **启动恢复**：按 `settings.json` 恢复 `alwaysOnTop`、尺寸和位置（`positionSet=false` 或位置不在任一显示器可视区域时居中），`set_ignore_cursor_events(false)` 保证每次启动非穿透。
 
 ## 错误处理与边界
 
-- 快捷键注册失败（如被其他软件占用 `Ctrl+Alt+G`）时：记录警告、在托盘提供提示，且保留托盘菜单和前端按钮可切换穿透，绝不把用户锁死在穿透状态。
-- 穿透状态下严禁注销托盘或禁用退出菜单；点击卡片关闭按钮（前端拦截）只隐藏窗口不退出进程，退出统一走托盘“退出”。
-- 若窗口已隐藏时触发 `Ctrl+Alt+G`：应先 `show()` 并 `set_focus()` 再切换状态，避免“穿透开启但看不见卡片”的困惑。
+- 快捷键注册失败或格式无法识别时返回提示字符串写入 `startupNotice`，托盘与 UI 按钮仍可完整切换穿透。
+- 窗口隐藏时通过托盘“退出穿透”会自动把窗口 `show()` 出来（用户可知状态变化）。
+- 托盘“退出”先写窗口几何、发 `flush-before-exit`、350ms 后 `exit(0)`，`CloseRequested` 在 `exiting=true` 时不拦截退出。

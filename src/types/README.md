@@ -7,16 +7,12 @@
 
 ## 内容清单
 
-当前为预留目录。S1 实施时建立 `index.ts`，包含：
-
-| 规划类型 | 对应后端 / 说明 |
+| 文件 | 类型 |
 |---|---|
-| `Task` | `id: string`、`text: string`、`completed: boolean`、`createdAt: number`、`updatedAt: number`（毫秒时间戳） |
-| `Settings` | `alwaysOnTop`、`opacity`、`position: {x, y}`、`size: {width, height}`、`shortcuts` 快捷键配置 |
-| `LoadStateResult` | `load_state` 返回类型：`{ tasks: Task[]; settings: Settings }` |
+| `index.ts` | `Task`（`id`/`text`/`completed`/`createdAt`/`updatedAt`）、`Position`（`x`/`y`）、`Size`（`width`/`height`）、`Shortcuts`（`togglePassthrough`/`newTask`）、`Settings`（`version`/`alwaysOnTop`/`opacity`/`passthroughOpacity`/`position`/`size`/`shortcuts`/`positionSet`）、`LoadStateResult`（`tasks`/`settings`/`startupNotice`） |
 
 ## 依赖与约定
 
-- 字段名严格匹配 Rust serde 的 `camelCase` 命名，不在前后端各做一套隐式改名。
-- 时间戳统一使用 Unix 毫秒（`number`）；整数位置尺寸使用物理像素数值（与 Tauri `PhysicalPosition`/`PhysicalSize` 对应）。
-- 本目录只放纯类型/常量定义，不放运行逻辑或副作用代码。
+- 字段名严格匹配 Rust serde 的 `camelCase` 命名；若 Rust 结构新增字段，必须同步更新本目录并在对应 crate README 中登记。
+- 时间戳统一使用 Unix 毫秒（`number`）；`position` 与 `size` 为物理像素（对应 Tauri `PhysicalPosition`/`PhysicalSize`）。
+- 本目录只放纯类型定义，不放运行逻辑或副作用代码。

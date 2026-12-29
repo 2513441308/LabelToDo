@@ -7,12 +7,11 @@
 
 ## 内容清单
 
-当前为预留目录（尚无工具文件）。预期收录：
-
-- 字符串处理：任务文本去首尾空白、长度校验、多行截断显示辅助；
-- 列表辅助：根据旧 ID 列表与新顺序生成新数组、判断列表顺序是否变化（减少不必要的持久化写入）。
+| 文件 | 导出函数 |
+|---|---|
+| `index.ts` | `MAX_TEXT_LENGTH`（2000）、`normalizeTaskText`（去空白并校验长度）、`createClientId`（优先 `crypto.randomUUID`）、`buildTask`（构造新 `Task`）、`reorderByIds`（按两个任务 ID 重排数组，未找到 ID 返回原数组） |
 
 ## 依赖与约定
 
-- 不 import React、不调用 Tauri `invoke`、不直接操作 DOM 或读取本地存储。
-- 函数须对空字符串、全空白、空数组等边界输入有明确返回行为，不抛未处理异常。
+- 不 import React、不调用 Tauri `invoke`、不操作 DOM 或读取本地存储。
+- 空字符串、全空白、超长文本或 ID 不存在时明确返回 `null` 或原数组，不抛未处理异常。
