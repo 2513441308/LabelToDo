@@ -1,4 +1,5 @@
 mod commands;
+mod logging;
 mod storage;
 mod window;
 
@@ -6,17 +7,6 @@ use tauri::{Manager, WindowEvent};
 
 use crate::window::shortcuts::handle_shortcut;
 use crate::window::AppState;
-
-/// 合并启动阶段存储提示与快捷键注册提示。
-fn merge_notice(target: &mut Option<String>, extra: Option<String>) {
-    let Some(extra) = extra else {
-        return;
-    };
-    match target {
-        Some(existing) if !existing.is_empty() => existing.push_str(&format!("；{extra}")),
-        _ => *target = Some(extra),
-    }
-}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -29,7 +19,14 @@ pub fn run() {
                 .build(),
         )
         .setup(|app| {
+            let data_dir = storage::resolve_data_dir();
+            logging::init(data_dir.join("logs"));
+            logging::info("app", format!("启动 LabelToDo，数据目录：{}", data_dir.display()));
+
             let (storage, loaded) = storage::Storage::from_env();
+            for notice in &loaded.notices {
+                logging::warn("storage", notice);
+            }
             let state = AppState::new(storage, loaded);
             app.manage(state);
 
@@ -39,27 +36,19 @@ pub fn run() {
 
             if let Some(window) = app.get_webview_window("main") {
                 if let Err(e) = window.set_ignore_cursor_events(false) {
-                    eprintln!("startup reset ignore_cursor_events failed: {e}");
+                    logging::error("window", format!("启动重置忽略鼠标事件失败：{e}"));
                 }
             }
 
             if let Err(e) = window::tray::init_tray(&app_handle) {
-                eprintln!("init tray failed: {e}");
+                logging::error("tray", format!("初始化系统托盘失败：{e}；关闭卡片将退出应用，穿透只读暂不可用"));
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.set_skip_taskbar(false);
-                }
-                if let Ok(mut guard) = state_ref.inner.lock() {
-                    merge_notice(
-                        &mut guard.startup_notice,
-                        Some("系统托盘不可用：关闭卡片将退出应用，穿透只读暂不可用".into()),
-                    );
                 }
             }
 
             if let Some(shortcut_notice) = window::shortcuts::register_shortcuts(&app_handle, &state_ref) {
-                if let Ok(mut guard) = state_ref.inner.lock() {
-                    merge_notice(&mut guard.startup_notice, Some(shortcut_notice));
-                }
+                logging::warn("shortcuts", shortcut_notice);
             }
 
             Ok(())
@@ -71,7 +60,7 @@ pub fn run() {
                 if !state.is_exiting() {
                     api.prevent_close();
                     if let Err(e) = window::tray::hide_or_exit(app) {
-                        eprintln!("close card failed: {e}");
+                        logging::error("window", format!("隐藏或退出卡片失败：{e}"));
                     }
                 }
             }
@@ -110,6 +99,7 @@ pub fn run() {
             commands::tasks::save_tasks,
             commands::settings::toggle_always_on_top,
             commands::settings::save_appearance,
+            commands::logging::log_message,
             commands::window::set_passthrough,
             commands::window::get_passthrough,
             commands::window::close_card,

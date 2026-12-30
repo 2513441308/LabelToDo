@@ -10,8 +10,12 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use labeltodo_core::model::{Settings, Task, TasksFile, FILE_VERSION};
 use labeltodo_core::rules::{normalize_tasks, sanitize_settings};
 
+use crate::logging;
 use self::atomic::atomic_write_bytes;
-use self::paths::resolve_data_dir;
+
+pub fn resolve_data_dir() -> PathBuf {
+    paths::resolve_data_dir()
+}
 
 pub struct LoadedData {
     pub tasks: Vec<Task>,
@@ -93,7 +97,7 @@ fn load_file<T: Default>(
         Ok(raw) => raw,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return (T::default(), true),
         Err(err) => {
-            eprintln!("read failed ({}): {err}", path.display());
+            logging::error("storage", format!("读取 {} 失败：{err}", path.display()));
             notices.push(format!("无法读取 {filename}，本次运行不会覆盖原文件；请检查文件后重启"));
             return (T::default(), false);
         }
@@ -107,14 +111,14 @@ fn load_file<T: Default>(
         .map(|d| d.as_millis())
         .unwrap_or_default();
     let backup = format!("{name}.corrupt-{stamp}.json");
-    eprintln!("invalid {filename}: {reason}");
+    logging::warn("storage", format!("{filename} {reason}"));
     match fs::rename(&path, dir.join(&backup)) {
         Ok(()) => {
             notices.push(format!("{filename} {reason}，原文件已备份为 {backup}，已使用默认数据启动"));
             (T::default(), true)
         }
         Err(err) => {
-            eprintln!("backup rename failed ({}): {err}", path.display());
+            logging::error("storage", format!("备份 {} 失败：{err}", path.display()));
             notices.push(format!("{filename} {reason}且无法备份，本次运行不会覆盖原文件；请检查文件后重启"));
             (T::default(), false)
         }

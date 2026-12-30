@@ -6,6 +6,7 @@ use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::logging;
 use super::{passthrough, position, AppState};
 
 const TRAY_ID: &str = "main-tray";
@@ -74,7 +75,7 @@ fn handle_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent) {
         MENU_TOGGLE_PASSTHROUGH => toggle_passthrough_from_tray(app),
         MENU_TOGGLE_TOP => {
             if let Err(e) = toggle_always_on_top(app) {
-                eprintln!("tray pin failed: {e}");
+                logging::error("tray", format!("托盘切换置顶失败：{e}"));
             }
         }
         MENU_QUIT => request_exit(app),
@@ -98,7 +99,7 @@ pub fn toggle_window_visibility(app: &AppHandle) {
 fn toggle_passthrough_from_tray(app: &AppHandle) {
     let state = app.state::<AppState>();
     if let Err(e) = passthrough::toggle_passthrough(app, &state) {
-        eprintln!("tray toggle passthrough failed: {e}");
+        logging::error("tray", format!("托盘切换穿透失败：{e}"));
     }
 }
 
@@ -133,7 +134,7 @@ pub fn hide_or_exit(app: &AppHandle) -> Result<(), String> {
 
 fn request_exit(app: &AppHandle) {
     if let Err(e) = app.emit_to("main", EXIT_REQUESTED, ()) {
-        eprintln!("request exit failed: {e}");
+        logging::error("tray", format!("发送退出请求失败：{e}"));
     }
 }
 
@@ -141,7 +142,7 @@ pub fn finish_exit(app: &AppHandle, saved: bool) {
     let state = app.state::<AppState>();
     if !saved {
         if let Err(e) = passthrough::set_passthrough(app, &state, false) {
-            eprintln!("restore editable window after save failure: {e}");
+            logging::error("exit", format!("保存失败后恢复可交互窗口失败：{e}"));
         }
         if let Some(window) = app.get_webview_window("main") {
             let _ = window.show();

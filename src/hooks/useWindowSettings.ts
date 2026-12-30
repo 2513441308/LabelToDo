@@ -1,28 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { logError } from "./logging";
 
 export function useWindowSettings() {
   const [alwaysOnTop, setAlwaysOnTop] = useState<boolean | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [settingsError, setSettingsError] = useState<string | null>(null);
 
   useEffect(() => {
-    const subscriptions = [
-      listen<boolean>("always-on-top-changed", ({ payload }) => setAlwaysOnTop(payload)),
-      listen<string | null>("settings-save-error", ({ payload }) => setSettingsError(payload)),
-    ];
+    const subscription = listen<boolean>("always-on-top-changed", ({ payload }) => setAlwaysOnTop(payload));
     return () => {
-      for (const subscription of subscriptions) void subscription.then((stop) => stop());
+      void subscription.then((stop) => stop());
     };
   }, []);
 
   const run = useCallback(async (command: string) => {
     try {
       await invoke(command);
-      setActionError(null);
     } catch (err) {
-      setActionError(String(err));
+      logError(command, err);
     }
   }, []);
 
@@ -30,13 +25,12 @@ export function useWindowSettings() {
     async (appearance: { backgroundColor: string; opacity: number; passthroughOpacity: number }) => {
       try {
         await invoke("save_appearance", appearance);
-        setActionError(null);
       } catch (err) {
-        setActionError(String(err));
+        logError("save_appearance", err);
       }
     },
     [],
   );
 
-  return { alwaysOnTop, run, saveAppearance, error: actionError || settingsError };
+  return { alwaysOnTop, run, saveAppearance };
 }

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { logError } from "./logging";
 
 export function usePassthrough(onBeforeEnter?: () => void) {
   const [passthrough, setPassthroughState] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const beforeEnterRef = useRef(onBeforeEnter);
   beforeEnterRef.current = onBeforeEnter;
 
@@ -14,13 +14,12 @@ export function usePassthrough(onBeforeEnter?: () => void) {
         beforeEnterRef.current?.();
       }
       setPassthroughState(Boolean(event.payload));
-      setError(null);
     });
 
     const syncOnFocus = () => {
       invoke<boolean>("get_passthrough")
         .then((val) => setPassthroughState(Boolean(val)))
-        .catch(() => undefined);
+        .catch((err) => logError("get_passthrough", err));
     };
     window.addEventListener("focus", syncOnFocus);
     syncOnFocus();
@@ -38,10 +37,9 @@ export function usePassthrough(onBeforeEnter?: () => void) {
       }
       const result = await invoke<boolean>("set_passthrough", { enabled });
       setPassthroughState(result);
-      setError(null);
       return result;
     } catch (err) {
-      setError(String(err));
+      logError("set_passthrough", err);
       return !enabled;
     }
   }, []);
@@ -50,5 +48,5 @@ export function usePassthrough(onBeforeEnter?: () => void) {
     await setPassthrough(!passthrough);
   }, [passthrough, setPassthrough]);
 
-  return { passthrough, error, setPassthrough, togglePassthrough };
+  return { passthrough, setPassthrough, togglePassthrough };
 }

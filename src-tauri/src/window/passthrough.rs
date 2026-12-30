@@ -2,6 +2,7 @@
 
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::logging;
 use super::{tray, AppState};
 
 pub const EVENT_PASSTHROUGH_CHANGED: &str = "passthrough-changed";
@@ -32,6 +33,7 @@ pub fn set_passthrough(app: &AppHandle, state: &AppState, enabled: bool) -> Resu
 
     if enabled {
         if !tray::is_available(app) {
+            logging::error("passthrough", "系统托盘不可用，无法进入穿透模式");
             return Err("系统托盘不可用，无法进入穿透模式".into());
         }
         if !window.is_visible().unwrap_or(true) {
@@ -41,7 +43,7 @@ pub fn set_passthrough(app: &AppHandle, state: &AppState, enabled: bool) -> Resu
 
         let _ = app.emit_to("main", EVENT_PASSTHROUGH_CHANGED, true);
         if let Err(e) = window.set_ignore_cursor_events(true) {
-            eprintln!("set_ignore_cursor_events(true) failed: {e}");
+            logging::error("passthrough", format!("开启鼠标穿透失败：{e}"));
             let _ = app.emit_to("main", EVENT_PASSTHROUGH_CHANGED, false);
             return Err(format!("设置鼠标穿透失败：{e}"));
         }
@@ -52,7 +54,7 @@ pub fn set_passthrough(app: &AppHandle, state: &AppState, enabled: bool) -> Resu
         Ok(true)
     } else {
         if let Err(e) = window.set_ignore_cursor_events(false) {
-            eprintln!("set_ignore_cursor_events(false) failed: {e}");
+            logging::error("passthrough", format!("关闭鼠标穿透失败：{e}"));
             return Err(format!("取消鼠标穿透失败：{e}"));
         }
         let _ = app.emit_to("main", EVENT_PASSTHROUGH_CHANGED, false);
@@ -82,7 +84,7 @@ pub fn update_tray_label(app: &AppHandle, state: &AppState, passthrough: bool) {
     if let Ok(guard) = state.tray.lock() {
         if let Some(tray) = guard.as_ref() {
             if let Err(e) = tray.passthrough_item.set_text(label) {
-                eprintln!("update tray passthrough label failed: {e}");
+                logging::error("tray", format!("更新穿透菜单文案失败：{e}"));
             }
             let _ = app;
         }

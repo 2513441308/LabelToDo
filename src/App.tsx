@@ -38,9 +38,6 @@ export default function App() {
     applySettings,
     canEdit,
     trayAvailable,
-    startupNotice,
-    dismissStartupNotice,
-    saveError,
     addTask,
     toggleTask,
     updateTaskText,
@@ -57,17 +54,12 @@ export default function App() {
   const [draft, setDraft] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const { passthrough, togglePassthrough, error: passthroughError } = usePassthrough(() => {
+  const { passthrough, togglePassthrough } = usePassthrough(() => {
     finishActiveInput();
     void flushSave();
   });
 
-  const {
-    alwaysOnTop,
-    run: runWindowCommand,
-    saveAppearance,
-    error: windowError,
-  } = useWindowSettings();
+  const { alwaysOnTop, run: runWindowCommand, saveAppearance } = useWindowSettings();
 
   useEffect(() => {
     if (passthrough) setSettingsOpen(false);
@@ -155,8 +147,6 @@ export default function App() {
     void runWindowCommand("close_card");
   };
 
-  const banner = saveError || passthroughError || windowError || startupNotice;
-
   const backgroundColor = normalizeHexColor(settings?.backgroundColor ?? DEFAULT_BACKGROUND_COLOR);
   const opacity = passthrough
     ? settings?.passthroughOpacity ?? DEFAULT_PASSTHROUGH_OPACITY
@@ -205,17 +195,6 @@ export default function App() {
           <button type="button" className="add-btn" disabled={!canEdit || !draft.trim()} onClick={submitNew}>
             添加
           </button>
-        </div>
-      )}
-
-      {banner && (
-        <div className="notice-bar" role="status">
-          <span className="notice-text">{banner}</span>
-          {banner === startupNotice && (
-            <button type="button" className="notice-close" onClick={dismissStartupNotice}>
-              ×
-            </button>
-          )}
         </div>
       )}
 

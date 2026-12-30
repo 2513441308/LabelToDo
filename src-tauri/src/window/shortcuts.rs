@@ -5,6 +5,7 @@ use std::str::FromStr;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
+use crate::logging;
 use super::passthrough;
 use super::AppState;
 
@@ -24,12 +25,12 @@ pub fn register_shortcuts(app: &AppHandle, state: &AppState) -> Option<String> {
         Ok(sc) => {
             let gs = app.global_shortcut();
             if let Err(e) = gs.register(sc) {
-                eprintln!("register toggle shortcut ({toggle_cfg}) failed: {e}");
+                logging::error("shortcuts", format!("注册切换穿透快捷键 {toggle_cfg} 失败：{e}"));
                 notices.push(format!("全局快捷键 {toggle_cfg} 注册失败（可能被其他程序占用），可用托盘菜单切换穿透"));
             }
         }
         Err(e) => {
-            eprintln!("parse toggle shortcut ({toggle_cfg}) failed: {e}");
+            logging::error("shortcuts", format!("解析切换穿透快捷键 {toggle_cfg} 失败：{e}"));
             notices.push(format!("切换穿透快捷键 {toggle_cfg} 格式无法识别，请使用托盘菜单"));
         }
     }
@@ -38,12 +39,12 @@ pub fn register_shortcuts(app: &AppHandle, state: &AppState) -> Option<String> {
         Ok(sc) => {
             let gs = app.global_shortcut();
             if let Err(e) = gs.register(sc) {
-                eprintln!("register new-task shortcut ({new_task_cfg}) failed: {e}");
+                logging::error("shortcuts", format!("注册新建待办快捷键 {new_task_cfg} 失败：{e}"));
                 notices.push(format!("全局快捷键 {new_task_cfg} 注册失败（可能被其他程序占用）"));
             }
         }
         Err(e) => {
-            eprintln!("parse new-task shortcut ({new_task_cfg}) failed: {e}");
+            logging::error("shortcuts", format!("解析新建待办快捷键 {new_task_cfg} 失败：{e}"));
             notices.push(format!("新建待办快捷键 {new_task_cfg} 格式无法识别"));
         }
     }
@@ -80,7 +81,7 @@ pub fn handle_shortcut(app: &AppHandle, shortcut: Shortcut, state: ShortcutState
     if let Ok(sc) = parse_shortcut(&toggle_cfg) {
         if sc == shortcut {
             if let Err(e) = passthrough::toggle_passthrough(app, &app_state) {
-                eprintln!("shortcut toggle passthrough failed: {e}");
+                logging::error("shortcuts", format!("快捷键切换穿透失败：{e}"));
             }
             return;
         }
@@ -102,7 +103,7 @@ pub fn request_new_task(app: &AppHandle, state: &AppState) {
         .unwrap_or(false);
     if in_passthrough {
         if let Err(e) = passthrough::set_passthrough(app, state, false) {
-            eprintln!("exit passthrough before new task failed: {e}");
+            logging::error("shortcuts", format!("新建待办前退出穿透失败：{e}"));
         }
     }
     if let Some(window) = app.get_webview_window("main") {

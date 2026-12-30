@@ -2,14 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { LoadStateResult, Settings, Task } from "../types";
 import { buildTask, normalizeTaskText, reorderByIds } from "../utils";
+import { logError } from "./logging";
 
 const SAVE_DEBOUNCE_MS = 300;
 
 export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [startupNotice, setStartupNotice] = useState<string | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
   const [canEdit, setCanEdit] = useState(false);
   const [trayAvailable, setTrayAvailable] = useState(true);
 
@@ -29,11 +28,10 @@ export function useTasks() {
       dirtyRef.current = false;
       try {
         await invoke("save_tasks", { tasks: tasksRef.current });
-        setSaveError(null);
         return true;
       } catch (err) {
         dirtyRef.current = true;
-        setSaveError(String(err));
+        logError("save_tasks", err);
         return false;
       }
     };
@@ -49,7 +47,7 @@ export function useTasks() {
       await invoke("finish_exit", { saved });
       if (saved) return;
     } catch (err) {
-      setSaveError(`退出失败：${String(err)}`);
+      logError("finish_exit", err);
     }
     exitingRef.current = false;
   }, [flushSave]);
@@ -86,13 +84,12 @@ export function useTasks() {
         tasksRef.current = res.tasks;
         setTasks(res.tasks);
         setSettings(res.settings);
-        setStartupNotice(res.startupNotice);
         setCanEdit(res.tasksWritable);
         setTrayAvailable(res.trayAvailable);
       })
       .catch((err) => {
         if (cancelled) return;
-        setSaveError(`初始化加载失败：${String(err)}`);
+        logError("load_state", err);
       });
 
     return () => {
@@ -162,9 +159,6 @@ export function useTasks() {
     tasks,
     settings,
     applySettings,
-    startupNotice,
-    dismissStartupNotice: () => setStartupNotice(null),
-    saveError,
     canEdit,
     trayAvailable,
     addTask,

@@ -3,8 +3,9 @@
 use std::time::{Duration, Instant};
 
 use labeltodo_core::model::{Position, Settings, Size};
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize};
+use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize};
 
+use crate::logging;
 use super::AppState;
 
 /// 启动时恢复窗口尺寸与位置：上次位置在所有显示器均不可见时回主屏居中。
@@ -27,21 +28,21 @@ pub fn restore_position(app: &AppHandle) {
     };
 
     if let Err(e) = window.set_always_on_top(always_on_top) {
-        eprintln!("restore always_on_top failed: {e}");
+        logging::error("window", format!("恢复置顶状态失败：{e}"));
     }
 
     let width = size.width.max(240);
     let height = size.height.max(240);
     if let Err(e) = window.set_size(PhysicalSize::new(width, height)) {
-        eprintln!("restore size failed: {e}");
+        logging::error("window", format!("恢复窗口尺寸失败：{e}"));
     }
 
     if position_set && is_rect_visible_on_any_monitor(app, position, width, height) {
         if let Err(e) = window.set_position(PhysicalPosition::new(position.x, position.y)) {
-            eprintln!("restore position failed: {e}");
+            logging::error("window", format!("恢复窗口位置失败：{e}"));
         }
     } else if let Err(e) = window.center() {
-        eprintln!("center window failed: {e}");
+        logging::error("window", format!("窗口居中失败：{e}"));
     }
 }
 
@@ -50,7 +51,7 @@ fn is_rect_visible_on_any_monitor(app: &AppHandle, pos: Position, width: u32, he
     let monitors = match app.available_monitors() {
         Ok(m) => m,
         Err(e) => {
-            eprintln!("available_monitors failed: {e}");
+            logging::error("window", format!("读取显示器信息失败：{e}"));
             return false;
         }
     };
@@ -144,8 +145,10 @@ pub fn flush_geometry(app: &AppHandle) {
     };
 }
 
-pub(crate) fn save_settings(app: &AppHandle, state: &AppState, settings: &Settings) -> Result<(), String> {
-    let saved = state.storage.save_settings(settings).map_err(|e| format!("保存设置失败：{e}"));
-    let _ = app.emit_to("main", "settings-save-error", saved.as_ref().err());
-    saved
+pub(crate) fn save_settings(_app: &AppHandle, state: &AppState, settings: &Settings) -> Result<(), String> {
+    state.storage.save_settings(settings).map_err(|e| {
+        let message = format!("保存设置失败：{e}");
+        logging::error("settings", &message);
+        message
+    })
 }

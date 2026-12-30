@@ -36,16 +36,10 @@ pub struct AppData {
     pub settings: Settings,
     pub geometry_deadline: Option<Instant>,
     pub passthrough: bool,
-    pub startup_notice: Option<String>,
 }
 
 impl AppState {
     pub fn new(storage: Storage, loaded: LoadedData) -> Self {
-        let notice = if loaded.notices.is_empty() {
-            None
-        } else {
-            Some(loaded.notices.join("；"))
-        };
         Self {
             storage,
             tasks: Mutex::new(loaded.tasks),
@@ -53,7 +47,6 @@ impl AppState {
                 settings: loaded.settings,
                 geometry_deadline: None,
                 passthrough: false,
-                startup_notice: notice,
             }),
             tray: Mutex::new(None),
             exiting: AtomicBool::new(false),

@@ -4,12 +4,14 @@ use std::fs::{self, File};
 use std::io::Write;
 use std::path::Path;
 
+use crate::logging;
+
 pub fn atomic_write_bytes(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let parent = path
         .parent()
         .ok_or_else(|| "保存路径无效（无父目录）".to_string())?;
     fs::create_dir_all(parent).map_err(|e| {
-        eprintln!("create data dir failed ({}): {e}", parent.display());
+        logging::error("storage", format!("创建数据目录 {} 失败：{e}", parent.display()));
         format!("无法创建 user-data 目录：{e}")
     })?;
 
@@ -26,7 +28,7 @@ pub fn atomic_write_bytes(path: &Path, bytes: &[u8]) -> Result<(), String> {
 
     if let Err(e) = write_result {
         let _ = fs::remove_file(&tmp_path);
-        eprintln!("atomic write failed ({}): {e}", path.display());
+        logging::error("storage", format!("原子写入 {} 失败：{e}", path.display()));
         return Err(format!("写入文件失败（{e}），请确认 user-data 目录可写"));
     }
     Ok(())
