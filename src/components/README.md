@@ -11,10 +11,11 @@
 |---|---|
 | `TitleBar.tsx` | 主卡片标题栏（`data-tauri-drag-region`）、应用图标、待办计数徽标、设置齿轮（`aria-label="打开设置"`）、置顶、穿透切换、关闭/隐藏按钮（不含贴边最小化按钮） |
 | `SettingsPanel.tsx` | 卡片内设置弹层：颜色预设（6 个）、系统调色盘、普通/穿透背景不透明度滑块、6 种标签样式网格（`TagShape` 预览 + 中文名）、窗口置顶开关、数据与日志导出按钮（`待办另存为…`/`日志另存为…`）、恢复默认；`Esc`/遮罩/关闭按钮关闭 |
-| `TaskList.tsx` | 集成 `@dnd-kit/core` 与 `@dnd-kit/sortable` 的任务列表容器；只渲染 `!label.detached` 的任务并按全局任务顺序传入序号；按住行左侧拖出窗口外松开时取拖拽开始时的原始行矩形（`active.rect.current.initial`）并调用 `onDetach(taskId, origin)`（触发主卡片隐藏、标签飞入动画并创建吊牌），在列表内拖拽调用 `onReorder`；空列表/全部拖出时给出提示；穿透态渲染只读列表 |
-| `TaskItem.tsx` | 单条待办：拖拽手柄（标题提示可拖出为桌面标签）、主卡片集体标签序号牌（彩色切角序号 `task-tag-index`，带小孔点）、勾选框、双击编辑输入框（IME 保护、`Esc` 取消、`Enter`/失焦提交）、调色盘（`input.task-color-input`，`aria-label="修改标签颜色"`）、删除按钮；穿透/不可编辑时仅渲染序号牌与只读文本 |
+| `TaskList.tsx` | 任务列表、全局序号与拖拽排序；捕获拖动指针，接近卡片边缘时按抓取点准备桌面预览；指针出界时隐藏原行，预览退回隐藏后恢复原行；窗外松手用释放位置提交拖出。穿透态渲染只读列表 |
+| `TaskItem.tsx` | 单条待办：整行可按住拖动（文本/序号牌/手柄均可拖动，按钮/勾选框/输入框除外；拖动时 `opacity: 0.9`、`z-index` 提升并加阴影避免闪烁；标题提示可拖出为桌面标签）、主卡片集体标签序号牌（彩色切角序号 `task-tag-index`，带小孔点）、勾选框、双击编辑输入框（IME 保护、`Esc` 取消、`Enter`/失焦提交）、调色盘（`input.task-color-input`，`aria-label="修改标签颜色"`）、删除按钮；穿透/不可编辑时仅渲染序号牌与只读文本 |
 | `TagShape.tsx` | 6 种独立吊牌 SVG 造型：`classic`（经典吊牌）、`slant`（斜角吊牌）、`ticket`（票券）、`ribbon`（丝带牌）、`folded`（折角便签）、`pill`（胶囊牌）；含圆孔（evenodd 挖孔）、绳圈保留与样式专属装饰；导出 `LABEL_STYLE_OPTIONS` 供设置面板预览 |
-| `TaskLabelWindow.tsx` | 独立任务标签窗口页面：按 `data-task-id` 加载 `load_state`、订阅 `tasks-updated`/`settings-updated`；展开态使用 `TagShape` 吊牌并支持真实鼠标按住拖动（`startDragging`）、标签内改色（`set_task_color`）、`↩` 移回主卡片（`attach_task_label`）、折叠按钮（`collapse_task_label`）；折叠态按 `dockEdge` 渲染 `DockShape` 箭头挂起头（上/下竖挂、左/右横挂）显示动态序号，单击调用 `expand_task_label` 展开 |
+| `LabelSlotWindow.tsx` | 独立窗口入口；订阅自身分配事件并读取启动快照，预览渲染就绪后通知 Rust；任务或样式更新时保持同一标签组件 |
+| `TaskLabelWindow.tsx` | 预览和正式吊牌共用正文与轮廓；正式吊牌支持拖动、改色、收回和折叠，贴边头可点击展开。标签外观随实际窗口宽度切换，不重播入场动画 |
 
 ## 依赖与约定
 

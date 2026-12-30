@@ -32,3 +32,4 @@
 | [`2026-12-30-logging-and-export.md`](2026-12-30-logging-and-export.md) | 2026-12-30 | 错误只写按天日志（保留 7 天）、移除界面错误条、待办/日志系统另存为 |
 | [`2026-12-30-task-label-windows.md`](2026-12-30-task-label-windows.md) | 2026-12-30 | 独立任务吊牌窗口、四边挂起箭头与吸附动画、颜色/改色、主卡片集体标签、主面板贴边最小化、6 种标签样式 |
 | [`2026-12-30-task-label-exclusive.md`](2026-12-30-task-label-exclusive.md) | 2026-12-30 | 任务标签与主卡片互斥（拖出/拖回）、移除主卡片贴边隐藏、拖出起飞入场动画 |
+| [`2026-12-30-row-drag-smoothness.md`](2026-12-30-row-drag-smoothness.md) | 2026-12-30 | 任务行跟随、标签交接与贴边动画验收 |
