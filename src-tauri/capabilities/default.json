@@ -3,7 +3,8 @@
   "identifier": "default",
   "description": "Main window default capabilities",
   "windows": [
-    "main"
+    "main",
+    "label-*"
   ],
   "permissions": [
     "core:default",

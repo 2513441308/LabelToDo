@@ -2,16 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { CSS as DndCss } from "@dnd-kit/utilities";
 import { useSortable } from "@dnd-kit/sortable";
 import type { Task } from "../types";
+import { normalizeLabelColor, themeForColor } from "../utils";
 
 interface TaskItemProps {
   task: Task;
+  index: number;
   passthrough: boolean;
   onToggle: (id: string) => void;
   onSaveText: (id: string, text: string) => boolean;
   onRemove: (id: string) => void;
+  onChangeColor: (id: string, color: string) => void;
 }
 
-export function TaskItem({ task, passthrough, onToggle, onSaveText, onRemove }: TaskItemProps) {
+export function TaskItem({ task, index, passthrough, onToggle, onSaveText, onRemove, onChangeColor }: TaskItemProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
     disabled: passthrough,
@@ -50,11 +53,14 @@ export function TaskItem({ task, passthrough, onToggle, onSaveText, onRemove }: 
     setEditing(false);
   };
 
-  const style: { transform?: string; transition?: string; opacity?: number } = {
+  const tagColor = normalizeLabelColor(task.label?.color);
+  const tagTheme = themeForColor(tagColor);
+  const style = {
     transform: DndCss.Transform.toString(transform),
     transition: transition ?? undefined,
     opacity: isDragging ? 0.65 : 1,
-  };
+    "--task-color": tagColor,
+  } as React.CSSProperties;
 
   return (
     <li ref={setNodeRef} style={style} className={`task-item${task.completed ? " done" : ""}${isDragging ? " dragging" : ""}`}>
@@ -70,6 +76,14 @@ export function TaskItem({ task, passthrough, onToggle, onSaveText, onRemove }: 
           ⠿
         </button>
       )}
+      <span
+        className={`task-tag-index theme-${tagTheme}`}
+        style={{ backgroundColor: tagColor }}
+        title={`标签序号 ${index}`}
+        aria-label={`标签序号 ${index}`}
+      >
+        {index}
+      </span>
       {!passthrough && (
         <input
           type="checkbox"
@@ -119,6 +133,16 @@ export function TaskItem({ task, passthrough, onToggle, onSaveText, onRemove }: 
         >
           {task.text}
         </span>
+      )}
+      {!passthrough && !editing && (
+        <input
+          type="color"
+          className="task-color-input"
+          value={normalizeLabelColor(task.label?.color)}
+          title="修改标签颜色"
+          aria-label="修改标签颜色"
+          onChange={(e) => onChangeColor(task.id, e.currentTarget.value)}
+        />
       )}
       {!passthrough && !editing && (
         <button

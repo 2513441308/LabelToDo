@@ -1,9 +1,10 @@
 import { useEffect } from "react";
-import type { Settings } from "../types";
-import { normalizeHexColor } from "../utils";
+import type { Settings, TaskLabelStyle } from "../types";
+import { TASK_LABEL_COLORS, normalizeHexColor } from "../utils";
+import { LABEL_STYLE_OPTIONS, TagShape } from "./TagShape";
 
 export type AppearancePatch = Partial<
-  Pick<Settings, "backgroundColor" | "opacity" | "passthroughOpacity">
+  Pick<Settings, "backgroundColor" | "opacity" | "passthroughOpacity" | "labelStyle">
 >;
 
 const COLOR_PRESETS = [
@@ -131,6 +132,33 @@ export function SettingsPanel({
               onChange={(event) => onCommitAppearance({ passthroughOpacity: Number(event.currentTarget.value) })}
             />
           </label>
+
+          <div className="settings-field">
+            <span className="settings-label">标签样式</span>
+            <div className="style-grid">
+              {LABEL_STYLE_OPTIONS.map((option, index) => {
+                const active = settings.labelStyle === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    className={`style-option${active ? " active" : ""}`}
+                    title={option.label}
+                    aria-label={`标签样式：${option.label}`}
+                    aria-pressed={active}
+                    onClick={() => onCommitAppearance({ labelStyle: option.id as TaskLabelStyle })}
+                  >
+                    <TagShape
+                      styleName={option.id}
+                      fill={TASK_LABEL_COLORS[index % TASK_LABEL_COLORS.length]}
+                      className="style-preview"
+                    />
+                    <span className="style-option-label">{option.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <label className="settings-field checkbox-field">
             <input type="checkbox" checked={alwaysOnTop} onChange={onToggleTop} />

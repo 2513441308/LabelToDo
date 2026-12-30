@@ -7,7 +7,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::logging;
-use super::{passthrough, position, AppState};
+use super::{labels, passthrough, panel, position, AppState};
 
 const TRAY_ID: &str = "main-tray";
 pub const EXIT_REQUESTED: &str = "exit-requested";
@@ -90,9 +90,14 @@ pub fn toggle_window_visibility(app: &AppHandle) {
     let visible = window.is_visible().unwrap_or(false);
     if visible {
         let _ = window.hide();
+        labels::set_labels_visible(app, false);
     } else {
+        if state_is_panel_collapsed(app) {
+            let _ = panel::expand_main(app);
+        }
         let _ = window.show();
         let _ = window.set_focus();
+        labels::set_labels_visible(app, true);
     }
 }
 
@@ -101,6 +106,10 @@ fn toggle_passthrough_from_tray(app: &AppHandle) {
     if let Err(e) = passthrough::toggle_passthrough(app, &state) {
         logging::error("tray", format!("托盘切换穿透失败：{e}"));
     }
+}
+
+fn state_is_panel_collapsed(app: &AppHandle) -> bool {
+    app.state::<AppState>().is_panel_collapsed()
 }
 
 pub fn toggle_always_on_top(app: &AppHandle) -> Result<(), String> {
@@ -125,7 +134,9 @@ pub fn toggle_always_on_top(app: &AppHandle) -> Result<(), String> {
 pub fn hide_or_exit(app: &AppHandle) -> Result<(), String> {
     if is_available(app) {
         let window = app.get_webview_window("main").ok_or("主窗口不存在")?;
-        window.hide().map_err(|e| format!("隐藏卡片失败：{e}"))
+        window.hide().map_err(|e| format!("隐藏卡片失败：{e}"))?;
+        labels::set_labels_visible(app, false);
+        Ok(())
     } else {
         request_exit(app);
         Ok(())
@@ -148,6 +159,7 @@ pub fn finish_exit(app: &AppHandle, saved: bool) {
             let _ = window.show();
             let _ = window.set_focus();
         }
+        labels::set_labels_visible(app, true);
         return;
     }
     state.exiting.store(true, Ordering::SeqCst);

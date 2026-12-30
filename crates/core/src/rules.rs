@@ -3,8 +3,9 @@
 use std::collections::HashSet;
 
 use crate::model::{
-    Settings, Task, DEFAULT_BACKGROUND_COLOR, DEFAULT_HEIGHT, DEFAULT_NEW_TASK_SHORTCUT,
-    DEFAULT_TOGGLE_PASSTHROUGH_SHORTCUT, DEFAULT_WIDTH, FILE_VERSION, MIN_HEIGHT, MIN_WIDTH,
+    Settings, Task, TaskLabel, DEFAULT_BACKGROUND_COLOR, DEFAULT_HEIGHT, DEFAULT_LABEL_STYLE,
+    DEFAULT_NEW_TASK_SHORTCUT, DEFAULT_TOGGLE_PASSTHROUGH_SHORTCUT, DEFAULT_WIDTH, FILE_VERSION,
+    MIN_HEIGHT, MIN_WIDTH, TASK_LABEL_COLORS, TASK_LABEL_STYLES,
 };
 
 /// 待办文本最大字符数（按 Unicode 标量值计数）。
@@ -37,11 +38,28 @@ pub fn validate_tasks(tasks: &[Task]) -> Result<(), String> {
     Ok(())
 }
 
-/// 校验并规范化任务列表（文本去除首尾空白）。
+/// 规范化任务标签颜色：合法 `#rrggbb` 转小写，否则按列表顺序分配默认调色板颜色。
+pub fn normalize_task_color(input: &str, index: usize) -> String {
+    let trimmed = input.trim();
+    if trimmed.len() == 7
+        && trimmed.starts_with('#')
+        && trimmed[1..].bytes().all(|b| b.is_ascii_hexdigit())
+    {
+        trimmed.to_ascii_lowercase()
+    } else {
+        TASK_LABEL_COLORS[index % TASK_LABEL_COLORS.len()].to_string()
+    }
+}
+
+/// 校验并规范化任务列表（文本去除首尾空白，补齐标签默认颜色与折叠状态）。
 pub fn normalize_tasks(mut tasks: Vec<Task>) -> Result<Vec<Task>, String> {
     validate_tasks(&tasks)?;
-    for task in &mut tasks {
+    for (index, task) in tasks.iter_mut().enumerate() {
         task.text = task.text.trim().to_string();
+        task.label.color = normalize_task_color(&task.label.color, index);
+        if task.label.dock_edge.is_none() {
+            task.label.collapsed = false;
+        }
     }
     Ok(tasks)
 }
@@ -55,6 +73,7 @@ pub fn new_task(text: &str, now_ms: i64) -> Result<Task, String> {
         completed: false,
         created_at: now_ms,
         updated_at: now_ms,
+        label: TaskLabel::default(),
     })
 }
 
@@ -91,6 +110,12 @@ pub fn normalize_color(input: &str) -> String {
 pub fn sanitize_settings(mut settings: Settings) -> Settings {
     settings.version = FILE_VERSION;
     settings.background_color = normalize_color(&settings.background_color);
+    let style = settings.label_style.trim().to_ascii_lowercase();
+    settings.label_style = if TASK_LABEL_STYLES.contains(&style.as_str()) {
+        style
+    } else {
+        DEFAULT_LABEL_STYLE.to_string()
+    };
     settings.opacity = settings.opacity.clamp(0.2, 1.0);
     settings.passthrough_opacity = settings.passthrough_opacity.clamp(0.05, 0.9);
     settings.size.width = settings.size.width.clamp(MIN_WIDTH, 4000);
@@ -126,6 +151,7 @@ mod tests {
             completed: false,
             created_at: 1,
             updated_at: 1,
+            label: TaskLabel::default(),
         }
     }
 
@@ -147,10 +173,15 @@ mod tests {
 
     #[test]
     fn normalize_tasks_trims_each_text() {
-        let list = vec![task("a", "  第一条 \n"), task("b", "第二条")];
+        let mut second = task("b", "第二条");
+        second.label.color = "#AABBCC".to_string();
+        let list = vec![task("a", "  第一条 \n"), second];
         let out = normalize_tasks(list).unwrap();
         assert_eq!(out[0].text, "第一条");
         assert_eq!(out[1].text, "第二条");
+        assert_eq!(out[0].label.color, TASK_LABEL_COLORS[0]);
+        assert_eq!(out[1].label.color, "#aabbcc");
+        assert!(!out[0].label.collapsed);
     }
 
     #[test]
@@ -161,7 +192,9 @@ mod tests {
         assert_ne!(a.id, b.id);
         assert!(!a.completed);
         assert_eq!(a.created_at, 1000);
+        assert_eq!(a.label.color, "");
         assert!(new_task("  ", 1000).is_err());
+        assert_eq!(normalize_task_color("not-a-color", 3), TASK_LABEL_COLORS[3]);
     }
 
     #[test]
@@ -179,6 +212,7 @@ mod tests {
         let s = Settings::default();
         assert!(s.always_on_top);
         assert_eq!(s.background_color, "#fff6c8");
+        assert_eq!(s.label_style, "classic");
         assert_eq!(s.opacity, 0.85);
         assert_eq!(s.passthrough_opacity, 0.30);
         assert_eq!(s.size.width, DEFAULT_WIDTH);
@@ -188,6 +222,7 @@ mod tests {
 
         let bad = Settings {
             background_color: "not-a-color".to_string(),
+            label_style: "unknown-style".to_string(),
             opacity: 9.0,
             passthrough_opacity: -1.0,
             size: crate::model::Size { width: 10, height: 10 },
@@ -200,6 +235,7 @@ mod tests {
         };
         let clean = sanitize_settings(bad);
         assert_eq!(clean.background_color, "#fff6c8");
+        assert_eq!(clean.label_style, "classic");
         assert_eq!(clean.opacity, 1.0);
         assert_eq!(clean.passthrough_opacity, 0.05);
         assert_eq!(clean.size.width, MIN_WIDTH);

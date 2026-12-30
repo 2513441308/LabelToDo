@@ -11,6 +11,7 @@ interface TaskListProps {
   onSaveText: (id: string, text: string) => boolean;
   onRemove: (id: string) => void;
   onReorder: (activeId: string, overId: string) => void;
+  onChangeColor: (id: string, color: string) => void;
 }
 
 export function TaskList({
@@ -20,6 +21,7 @@ export function TaskList({
   onSaveText,
   onRemove,
   onReorder,
+  onChangeColor,
 }: TaskListProps) {
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -45,14 +47,16 @@ export function TaskList({
   if (passthrough) {
     return (
       <ul className="task-list readonly-list">
-        {tasks.map((task) => (
+        {tasks.map((task, index) => (
           <TaskItem
             key={task.id}
+            index={index + 1}
             task={task}
             passthrough
             onToggle={onToggle}
             onSaveText={onSaveText}
             onRemove={onRemove}
+            onChangeColor={onChangeColor}
           />
         ))}
       </ul>
@@ -63,14 +67,16 @@ export function TaskList({
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
       <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
         <ul className="task-list">
-          {tasks.map((task) => (
+          {tasks.map((task, index) => (
             <TaskItem
               key={task.id}
+              index={index + 1}
               task={task}
               passthrough={false}
               onToggle={onToggle}
               onSaveText={onSaveText}
               onRemove={onRemove}
+              onChangeColor={onChangeColor}
             />
           ))}
         </ul>

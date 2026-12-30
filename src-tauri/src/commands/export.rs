@@ -100,3 +100,30 @@ pub async fn export_logs_save_as() -> Result<Option<String>, String> {
     logging::info("export", format!("日志已另存为：{path_text}"));
     Ok(Some(path_text))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use labeltodo_core::rules::new_task;
+
+    #[test]
+    fn exports_tasks_as_json_markdown_and_text() {
+        let mut tasks = vec![
+            new_task("买牛奶", 100).unwrap(),
+            new_task("多行\n任务", 200).unwrap(),
+        ];
+        tasks[0].completed = true;
+
+        let json = export_tasks_content(&tasks, Path::new("out.json")).unwrap();
+        let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(parsed["tasks"][0]["text"], "买牛奶");
+        assert_eq!(parsed["tasks"][0]["completed"], true);
+        assert_eq!(parsed["tasks"][1]["text"], "多行\n任务");
+
+        let markdown = export_tasks_content(&tasks, Path::new("out.md")).unwrap();
+        assert_eq!(markdown, "# LabelToDo 待办\n\n- [x] 买牛奶\n- [ ] 多行 任务\n");
+
+        let text = export_tasks_content(&tasks, Path::new("out.txt")).unwrap();
+        assert_eq!(text, "[x] 买牛奶\n[ ] 多行 任务\n");
+    }
+}

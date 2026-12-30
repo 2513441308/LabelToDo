@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import type { LoadStateResult, Settings, Task } from "../types";
-import { buildTask, normalizeTaskText, reorderByIds } from "../utils";
+import { buildTask, normalizeTaskText, pickTaskColor, reorderByIds } from "../utils";
 import { logError } from "./logging";
 
 const SAVE_DEBOUNCE_MS = 300;
@@ -92,18 +93,37 @@ export function useTasks() {
         logError("load_state", err);
       });
 
+    const unlistenTasks = listen<Task[]>("tasks-updated", (event) => {
+      if (cancelled) return;
+      const incoming = event.payload;
+      if (dirtyRef.current) {
+        // 本地有未保存修改时，只合并后端管理的标签状态，避免覆盖文本/顺序
+        const labels = new Map(incoming.map((task) => [task.id, task.label]));
+        const merged = tasksRef.current.map((task) => ({
+          ...task,
+          label: labels.get(task.id) ?? task.label,
+        }));
+        tasksRef.current = merged;
+        setTasks(merged);
+      } else {
+        tasksRef.current = incoming;
+        setTasks(incoming);
+      }
+    });
+
     return () => {
       cancelled = true;
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current);
         timerRef.current = null;
       }
+      void unlistenTasks.then((unlisten) => unlisten());
     };
   }, []);
 
   const addTask = useCallback(
     (raw: string): boolean => {
-      const task = buildTask(raw);
+      const task = buildTask(raw, pickTaskColor(tasksRef.current));
       if (!task) return false;
       return commitTasks([task, ...tasksRef.current]);
     },
@@ -151,6 +171,20 @@ export function useTasks() {
     [commitTasks],
   );
 
+  const changeTaskColor = useCallback((id: string, color: string) => {
+    const previous = tasksRef.current;
+    const next = previous.map((task) =>
+      task.id === id ? { ...task, label: { ...task.label, color } } : task,
+    );
+    tasksRef.current = next;
+    setTasks(next);
+    void invoke("set_task_color", { taskId: id, color }).catch((err) => {
+      logError("set_task_color", err);
+      tasksRef.current = previous;
+      setTasks(previous);
+    });
+  }, []);
+
   const applySettings = useCallback((next: Settings) => {
     setSettings(next);
   }, []);
@@ -166,6 +200,7 @@ export function useTasks() {
     updateTaskText,
     removeTask,
     reorderTasks,
+    changeTaskColor,
     flushSave,
     finishExit,
   };

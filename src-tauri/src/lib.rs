@@ -57,6 +57,15 @@ pub fn run() {
             WindowEvent::CloseRequested { api, .. } => {
                 let app = window.app_handle();
                 let state = app.state::<AppState>();
+                if window.label() != "main" {
+                    api.prevent_close();
+                    if let Some(task_id) = window::labels::task_id_from_window_label(window.label()) {
+                        if let Err(e) = window::labels::collapse_label(app, &state, &task_id) {
+                            logging::error("labels", format!("关闭任务标签时折叠失败：{e}"));
+                        }
+                    }
+                    return;
+                }
                 if !state.is_exiting() {
                     api.prevent_close();
                     if let Err(e) = window::tray::hide_or_exit(app) {
@@ -66,6 +75,16 @@ pub fn run() {
             }
             WindowEvent::Moved(pos) => {
                 let app = window.app_handle();
+                if window.label() != "main" {
+                    if let Some(task_id) = window::labels::task_id_from_window_label(window.label()) {
+                        window::labels::schedule_label_move(app, &task_id);
+                    }
+                    return;
+                }
+                let state = app.state::<AppState>();
+                if state.is_panel_collapsed() || state.is_main_geometry_suppressed() {
+                    return;
+                }
                 let size = window
                     .inner_size()
                     .unwrap_or(tauri::PhysicalSize::new(320, 420));
@@ -80,6 +99,13 @@ pub fn run() {
             }
             WindowEvent::Resized(size) => {
                 let app = window.app_handle();
+                if window.label() != "main" {
+                    return;
+                }
+                let state = app.state::<AppState>();
+                if state.is_panel_collapsed() || state.is_main_geometry_suppressed() {
+                    return;
+                }
                 let pos = window
                     .outer_position()
                     .unwrap_or(tauri::PhysicalPosition::new(120, 120));
@@ -102,6 +128,11 @@ pub fn run() {
             commands::logging::log_message,
             commands::export::export_tasks_save_as,
             commands::export::export_logs_save_as,
+            commands::labels::expand_task_label,
+            commands::labels::collapse_task_label,
+            commands::labels::set_task_color,
+            commands::labels::collapse_main_panel,
+            commands::labels::expand_main_panel,
             commands::window::set_passthrough,
             commands::window::get_passthrough,
             commands::window::close_card,

@@ -249,15 +249,53 @@ input {
 .task-item {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   min-height: 32px;
-  padding: 3px 7px;
+  padding: 3px 6px;
   border-radius: 7px;
+  border: 1px solid transparent;
+  border-color: color-mix(in srgb, var(--task-color, #f4c76b) 45%, transparent);
   background: var(--task-bg);
+  background: color-mix(in srgb, var(--task-color, #f4c76b) 22%, transparent);
 }
 
 .task-item:hover {
   background: var(--task-hover);
+  background: color-mix(in srgb, var(--task-color, #f4c76b) 34%, transparent);
+}
+
+/* 主卡片内的集体标签：紧凑序号牌，与独立拖出的整枚吊牌区分 */
+.task-tag-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex-shrink: 0;
+  min-width: 26px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%);
+}
+
+.task-tag-index::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.75);
+  flex-shrink: 0;
+}
+
+.task-tag-index.theme-light {
+  color: #2b2414;
+}
+
+.task-tag-index.theme-dark {
+  color: #ffffff;
 }
 
 .task-item.done .task-text {
@@ -267,6 +305,7 @@ input {
 
 .task-item.dragging {
   background: var(--drag-bg);
+  background: color-mix(in srgb, var(--task-color, #f4c76b) 48%, transparent);
 }
 
 .drag-handle {
@@ -309,6 +348,27 @@ input {
   font-size: 13px;
   outline: none;
   user-select: text;
+}
+
+.task-color-input {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.task-color-input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.task-color-input::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
 }
 
 .delete-btn {
@@ -359,6 +419,7 @@ input {
 
 .readonly-list .task-item {
   background: transparent;
+  border-color: transparent;
   padding: 3px 6px;
   min-height: 28px;
 }
@@ -550,6 +611,224 @@ input {
 
 .settings-reset:hover {
   background: var(--surface-hover);
+}
+
+/* 主面板最小化后的贴边大标签 */
+.panel-tab-card {
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+.panel-tab-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-strong);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 每条任务的独立桌面标签窗口 */
+.task-label {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 100%;
+  padding: 8px 10px 8px 40px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: hidden;
+  user-select: none;
+}
+
+.task-label-shape {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.24));
+  pointer-events: none;
+}
+
+.task-label-dock-shape {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
+  pointer-events: none;
+}
+
+.task-label > :not(svg) {
+  position: relative;
+  z-index: 1;
+}
+
+.task-label.theme-light {
+  color: #2b2414;
+}
+
+.task-label.theme-dark {
+  color: #ffffff;
+}
+
+.task-label-collapsed {
+  justify-content: center;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.task-label-collapsed.dock-top {
+  padding: 0 0 14px;
+}
+
+.task-label-collapsed.dock-bottom {
+  padding: 14px 0 0;
+}
+
+.task-label-collapsed.dock-left {
+  padding: 0 14px 0 0;
+}
+
+.task-label-collapsed.dock-right {
+  padding: 0 0 0 14px;
+}
+
+.task-label-collapsed .task-label-index {
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  background: transparent;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.style-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.style-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 2px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.style-option:hover {
+  background: var(--hover);
+}
+
+.style-option.active {
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--text-strong);
+}
+
+.style-preview {
+  display: block;
+  width: 40px;
+  height: 22px;
+  color: var(--text-strong);
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2));
+}
+
+.style-option-label {
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.task-label-expanded {
+  cursor: grab;
+}
+
+.task-label-expanded:active {
+  cursor: grabbing;
+}
+
+.task-label-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.58);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.task-label.theme-dark .task-label-index {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.task-label-text {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  word-break: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.task-label-text.done {
+  opacity: 0.65;
+  text-decoration: line-through;
+}
+
+.task-label-collapse {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.42);
+  color: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.task-label-collapse:hover {
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.task-label.theme-dark .task-label-collapse {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 /* 调整大小拖拽把手 */

@@ -7,6 +7,9 @@ pub const FILE_VERSION: u32 = 1;
 
 /// 普通态卡片默认背景颜色（淡黄色）。
 pub const DEFAULT_BACKGROUND_COLOR: &str = "#fff6c8";
+/// 任务标签可选样式及默认值。
+pub const TASK_LABEL_STYLES: [&str; 6] = ["classic", "slant", "ticket", "ribbon", "folded", "pill"];
+pub const DEFAULT_LABEL_STYLE: &str = "classic";
 /// 普通态卡片默认背景不透明度。
 pub const DEFAULT_OPACITY: f32 = 0.85;
 /// 穿透只读态默认背景不透明度。
@@ -22,6 +25,11 @@ pub const DEFAULT_POSITION_Y: i32 = 120;
 /// 默认全局快捷键。
 pub const DEFAULT_TOGGLE_PASSTHROUGH_SHORTCUT: &str = "Ctrl+Alt+G";
 pub const DEFAULT_NEW_TASK_SHORTCUT: &str = "Ctrl+Alt+N";
+/// 任务标签自动分配的调色板（彼此区分度较高的颜色）。
+pub const TASK_LABEL_COLORS: [&str; 12] = [
+    "#f4c76b", "#8ecae6", "#a7d397", "#f4a6c0", "#c3b1e1", "#f2a65a", "#7fd1c1",
+    "#d8a7ff", "#b5c95c", "#f28b82", "#9ecbff", "#d7b377",
+];
 
 fn default_version() -> u32 {
     FILE_VERSION
@@ -33,6 +41,10 @@ fn default_always_on_top() -> bool {
 
 fn default_background_color() -> String {
     DEFAULT_BACKGROUND_COLOR.to_string()
+}
+
+fn default_label_style() -> String {
+    DEFAULT_LABEL_STYLE.to_string()
 }
 
 fn default_opacity() -> f32 {
@@ -65,6 +77,34 @@ fn default_new_task_shortcut() -> String {
     DEFAULT_NEW_TASK_SHORTCUT.to_string()
 }
 
+/// 任务标签吸附的屏幕边缘。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DockEdge {
+    Left,
+    Right,
+    Top,
+    Bottom,
+}
+
+/// 每条待办对应独立桌面标签的持久化状态。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskLabel {
+    /// 标签背景颜色（`#rrggbb`）。
+    #[serde(default)]
+    pub color: String,
+    /// 标签窗口左上角位置（物理像素）。
+    #[serde(default)]
+    pub position: Option<Position>,
+    /// 吸附到的屏幕边缘；未吸附加空。
+    #[serde(default)]
+    pub dock_edge: Option<DockEdge>,
+    /// 是否折叠为只露出的序号头。
+    #[serde(default)]
+    pub collapsed: bool,
+}
+
 /// 单条待办事项。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -76,6 +116,8 @@ pub struct Task {
     pub created_at: i64,
     /// Unix 毫秒时间戳。
     pub updated_at: i64,
+    #[serde(default)]
+    pub label: TaskLabel,
 }
 
 /// 窗口左上角位置（物理像素）。
@@ -121,6 +163,8 @@ pub struct Settings {
     pub always_on_top: bool,
     #[serde(default = "default_background_color")]
     pub background_color: String,
+    #[serde(default = "default_label_style")]
+    pub label_style: String,
     #[serde(default = "default_opacity")]
     pub opacity: f32,
     #[serde(default = "default_passthrough_opacity")]
@@ -142,6 +186,7 @@ impl Default for Settings {
             version: FILE_VERSION,
             always_on_top: default_always_on_top(),
             background_color: default_background_color(),
+            label_style: default_label_style(),
             opacity: default_opacity(),
             passthrough_opacity: default_passthrough_opacity(),
             position: default_position(),

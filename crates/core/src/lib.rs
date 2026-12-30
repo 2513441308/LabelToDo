@@ -8,7 +8,11 @@ pub mod model;
 pub mod rules;
 
 pub use model::{
-    LoadState, Position, Settings, Shortcuts, Size, Task, TasksFile, DEFAULT_BACKGROUND_COLOR,
-    FILE_VERSION, DEFAULT_HEIGHT, DEFAULT_WIDTH, MIN_HEIGHT, MIN_WIDTH,
+    DockEdge, LoadState, Position, Settings, Shortcuts, Size, Task, TaskLabel, TasksFile,
+    DEFAULT_BACKGROUND_COLOR, DEFAULT_LABEL_STYLE, FILE_VERSION, DEFAULT_HEIGHT, DEFAULT_WIDTH,
+    MIN_HEIGHT, MIN_WIDTH, TASK_LABEL_COLORS, TASK_LABEL_STYLES,
 };
-pub use rules::{new_task, normalize_tasks, reorder_tasks, sanitize_settings, validate_tasks};
+pub use rules::{
+    new_task, normalize_task_color, normalize_tasks, reorder_tasks, sanitize_settings,
+    validate_tasks,
+};

@@ -149,6 +149,7 @@ mod tests {
 
         let mut tasks = vec![new_task("买牛奶", 100).unwrap(), new_task("回邮件", 200).unwrap()];
         tasks[0].completed = true;
+        let tasks = normalize_tasks(tasks).unwrap();
         let file = TasksFile { version: FILE_VERSION, tasks };
         storage.save_tasks(&file).unwrap();
         let settings = Settings {
