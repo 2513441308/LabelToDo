@@ -9,21 +9,23 @@
 
 | 文件 | 提供的 Tauri Commands |
 |---|---|
-| `mod.rs` | `pub mod` 声明 `settings`、`tasks`、`window`（`lib.rs` 中按完整路径注册到 `generate_handler!`） |
-| `tasks.rs` | `load_state`（返回含 `tasksWritable`/`trayAvailable` 的 `LoadState`）、`save_tasks`（异步命令，在 `AppState.tasks` 锁内校验并先原子落盘成功再更新内存） |
-| `settings.rs` | `toggle_always_on_top`（委托 `window::tray::toggle_always_on_top`，与托盘菜单共用）、`save_appearance`（校验外观颜色与普通/穿透不透明度后写入 `settings.json`） |
-| `window.rs` | `set_passthrough`（委托 `window::passthrough::set_passthrough`）、`get_passthrough`、`close_card`（有托盘隐藏/无托盘请求退出）、`finish_exit`（根据保存结果退出或保持窗口） |
+| `mod.rs` | `pub mod` 声明 `export`、`labels`、`logging`、`settings`、`tasks`、`window`（`lib.rs` 中按完整路径注册到 `generate_handler!`） |
+| `tasks.rs` | `load_state`（异步；返回含 `tasksWritable`/`trayAvailable` 的 `LoadState`，并同步标签窗口）、`save_tasks`（异步；合并旧任务 `label` 保护后端标签状态、新任务规范颜色并清空位置状态，先原子落盘成功再更新内存，随后广播 `tasks-updated` 并同步标签窗口） |
+| `settings.rs` | `toggle_always_on_top`、`save_appearance(background_color, opacity, passthrough_opacity, label_style)`（规范化后写盘并广播 `settings-updated`） |
+| `labels.rs` | `expand_task_label`、`collapse_task_label`、`set_task_color`、`collapse_main_panel`、`expand_main_panel`（委托 `window::labels`/`window::panel`） |
+| `export.rs` | `export_tasks_save_as`（系统保存对话框导出 JSON/Markdown/TXT）、`export_logs_save_as`（日志另存为）；含 3 种导出格式单元测试 |
+| `logging.rs` | `log_message(level, target, message)` 供前端调用写入同一日志文件 |
+| `window.rs` | `set_passthrough`、`get_passthrough`、`close_card`、`finish_exit` |
 
 ## 接口与数据流
 
-- 入参出参由 Tauri 命令宏自动 camelCase 序列化（`loadState` / `settings` / `tasks` / `enabled`），复杂状态通过 `tauri::State<'_, AppState>` 注入。
-- 写类命令数据流：前端提交数据 → 校验与规范化 → `storage` 原子写 JSON → 成功后更新 `AppState` 内存缓存 → 返回 `Ok`。
-- 窗口类命令委托给 `crate::window` 模块执行，与快捷键、托盘菜单共用同一实现。
+- 入参出参由 Tauri 命令宏自动 camelCase 序列化，复杂状态通过 `tauri::State<'_, AppState>` 注入；异步命令（`load_state`/`save_tasks`/`export_*`）可在非主线程调用窗口 API，避免在 `run_on_main_thread` 闭包内创建 WebView 死锁。
+- 写类命令数据流：前端提交数据 → 校验与规范化 → `storage` 原子写 JSON → 成功后更新 `AppState` 内存缓存 → emit `tasks-updated`/`settings-updated` → 返回 `Ok`。
+- 窗口/标签类命令委托给 `crate::window` 模块执行，与快捷键、托盘菜单共用同一实现；`export_*` 使用 `rfd` 系统保存对话框，取消返回 `Ok(None)`。
 
 ## 错误处理与边界
 
-- 空白文本、超长文本、重复 ID 在命令层返回 `Err`，不写入磁盘。
+- 空白文本、超长文本、重复 ID、非法颜色在命令层返回 `Err`，不写入磁盘；失败原因统一写入日志。
 - 不使用 `unwrap()` 处理用户输入或 `Mutex` 锁；获取锁失败返回中文错误字符串。
-- `toggle_always_on_top` 在设置锁内切换窗口置顶并写盘；写盘失败时窗口状态已切换，通过 `settings-save-error` 事件向界面提示，下次成功写入后清除错误。
-- `save_tasks` 写盘失败或 `todos.json` 受保护时返回错误，不更新内存与磁盘；前端保留未保存修改。
-- `save_appearance` 在设置锁内更新内存外观并规范化颜色，调用 `position::save_settings` 写盘；写盘失败时保留运行态并通过 `settings-save-error` 提示，响应错误由前端展示。
+- `toggle_always_on_top`/`save_appearance` 写盘失败时保留运行态设置并写日志，不再发射 `settings-save-error` 或界面错误条。
+- `save_tasks` 写盘失败或 `todos.json` 受保护时返回错误且不更新内存；前端保留未保存修改。删除任务后 `sync_label_windows` 使用 `destroy()` 强制关闭旧标签窗口，不被 `CloseRequested` 拦截。

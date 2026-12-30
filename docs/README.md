@@ -65,6 +65,8 @@
 | [`changes/2026-12-30-source-start-guide-and-titlebar-icon.md`](changes/2026-12-30-source-start-guide-and-titlebar-icon.md) | 2026-12-30 源码启动说明与卡片标题栏应用图标 |
 | [`changes/2026-12-30-vite-watch-ignore-target.md`](changes/2026-12-30-vite-watch-ignore-target.md) | 2026-12-30 修复 Vite 监听 `target/` 导致 `pnpm tauri dev` EBUSY 崩溃 |
 | [`changes/2026-12-30-theme-and-settings-panel.md`](changes/2026-12-30-theme-and-settings-panel.md) | 2026-12-30 淡黄色默认主题与设置面板 |
+| [`changes/2026-12-30-logging-and-export.md`](changes/2026-12-30-logging-and-export.md) | 2026-12-30 错误只写日志（7 天轮转）与待办/日志另存为 |
+| [`changes/2026-12-30-task-label-windows.md`](changes/2026-12-30-task-label-windows.md) | 2026-12-30 独立任务吊牌窗口、挂起箭头/动画、颜色与标签样式、主面板贴边最小化 |
 | [`proposals/04-已实施/settings/2026-12-30-主题与设置面板.md`](proposals/04-已实施/settings/2026-12-30-主题与设置面板.md) | 界面主题与设置面板草案 v1（已实施） |
 | [`incidents/2026-12-30-mvp-data-safety-and-window-state.md`](incidents/2026-12-30-mvp-data-safety-and-window-state.md) | 数据保全与窗口交互缺陷的十步排障与根因记录 |
 | [`proposals/README.md`](proposals/README.md) | 开发草案目录说明、状态流转与旧版归档规则 |

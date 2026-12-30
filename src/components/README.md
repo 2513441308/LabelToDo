@@ -9,13 +9,16 @@
 
 | 文件 | 职责 |
 |---|---|
-| `TitleBar.tsx` | 卡片标题栏（`data-tauri-drag-region`）、应用图标（`src-tauri/icons/64x64.png`）、待办计数徽标、设置按钮（齿轮）、置顶按钮（状态由后端事件驱动）、穿透切换按钮（仅普通态显示，无托盘禁用）与关闭按钮（`×`，有托盘隐藏到托盘、无托盘退出） |
-| `SettingsPanel.tsx` | 卡片内设置弹层：颜色预设、系统调色盘、普通/穿透背景不透明度滑块、窗口置顶开关、恢复默认外观；`Esc`/遮罩/关闭按钮关闭 |
-| `TaskList.tsx` | 集成 `@dnd-kit/core` `DndContext` 与 `@dnd-kit/sortable` `SortableContext` 的任务列表容器；空列表显示提示文案；穿透态直接渲染只读列表 |
-| `TaskItem.tsx` | 单条待办：拖拽手柄、勾选框、双击编辑输入框（支持 `Esc` 取消、`Enter`/失焦按输入框当前值提交，带 IME 组合输入保护）、删除按钮；穿透或不可编辑时仅渲染 `readonly-text` 纯文本 |
+| `TitleBar.tsx` | 主卡片标题栏（`data-tauri-drag-region`）、应用图标、待办计数徽标、设置齿轮（`aria-label="打开设置"`）、置顶、穿透切换、最小化为贴边标签（`aria-label="最小化为贴边标签"`）、关闭/隐藏按钮 |
+| `SettingsPanel.tsx` | 卡片内设置弹层：颜色预设（6 个）、系统调色盘、普通/穿透背景不透明度滑块、6 种标签样式网格（`TagShape` 预览 + 中文名）、窗口置顶开关、数据与日志导出按钮（`待办另存为…`/`日志另存为…`）、恢复默认；`Esc`/遮罩/关闭按钮关闭 |
+| `TaskList.tsx` | 集成 `@dnd-kit/core` 与 `@dnd-kit/sortable` 的任务列表容器；给每行传 `index={index + 1}`（动态序号）；空列表提示；穿透态渲染只读列表 |
+| `TaskItem.tsx` | 单条待办：拖拽手柄、主卡片集体标签序号牌（彩色切角序号 `task-tag-index`，带小孔点）、勾选框、双击编辑输入框（IME 保护、`Esc` 取消、`Enter`/失焦提交）、调色盘（`input.task-color-input`，`aria-label="修改标签颜色"`）、删除按钮；穿透/不可编辑时仅渲染序号牌与只读文本 |
+| `TagShape.tsx` | 6 种独立吊牌 SVG 造型：`classic`（经典吊牌）、`slant`（斜角吊牌）、`ticket`（票券）、`ribbon`（丝带牌）、`folded`（折角便签）、`pill`（胶囊牌）；含圆孔（evenodd 挖孔）、绳圈保留与样式专属装饰；导出 `LABEL_STYLE_OPTIONS` 供设置面板预览 |
+| `TaskLabelWindow.tsx` | 独立任务标签窗口页面：按 `data-task-id` 加载 `load_state`、订阅 `tasks-updated`/`settings-updated`；展开态使用 `TagShape` 吊牌并支持真实鼠标按住拖动（`startDragging`）、折叠按钮（`collapse_task_label`）；折叠态按 `dockEdge` 渲染 `DockShape` 箭头挂起头（上/下竖挂、左/右横挂）显示动态序号，单击调用 `expand_task_label` 展开 |
 
 ## 依赖与约定
 
-- 组件只引用 `src/types/` 类型，不直接 `invoke` 写文件；回调（`onToggle`、`onSaveText`、`onRemove`、`onReorder`）由 `App.tsx` 从 `useTasks` 传入。
-- 穿透/只读模式由 `passthrough: boolean` prop 控制：为 `true` 时渲染 `readonly-text`（带 `✓` / `·` 前缀，已完成项加删除线），彻底不渲染编辑与操作控件。
-- 自定义窗口按钮不继承标题栏 `data-tauri-drag-region`，保证按钮点击可用。
+- 组件只引用 `src/types/`、`src/utils/` 与 `src/hooks/logging.ts`，写操作通过 `invoke` 命令或上层回调（`onToggle`、`onSaveText`、`onRemove`、`onChangeColor`、`onReorder` 等）完成。
+- 穿透/只读模式由 `passthrough: boolean` prop 控制：为 `true` 时不渲染编辑与操作控件，只读列表仍显示彩色集体序号牌与文本。
+- 主卡片集体标签与独立吊牌必须保持视觉区分：主卡片为紧凑彩色序号牌（切角+小孔点、整行任务色淡底），独立窗口为完整吊牌轮廓（大圆孔+绳圈/票券虚线/折角等）；独立标签折叠后为贴边箭头挂起头。
+- 自定义窗口按钮不继承标题栏 `data-tauri-drag-region`，保证按钮点击可用；标签窗口拖动区域排除 `button,input`。
