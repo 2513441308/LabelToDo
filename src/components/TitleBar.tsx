@@ -1,3 +1,5 @@
+import appIcon from "../../src-tauri/icons/64x64.png";
+
 interface TitleBarProps {
   passthrough: boolean;
   alwaysOnTop: boolean;
@@ -23,7 +25,7 @@ export function TitleBar({
       data-tauri-drag-region
     >
       <div className="titlebar-brand" data-tauri-drag-region>
-        <span className="brand-dot" data-tauri-drag-region />
+        <img className="brand-icon" src={appIcon} alt="" aria-hidden="true" draggable={false} />
         <span data-tauri-drag-region>待办</span>
         <span className="task-badge">{taskCount}</span>
       </div>

@@ -10,6 +10,7 @@ LabelToDo 的 Web 前端入口目录（React 19 + TypeScript + Vite），运行�
 | 路径 | 说明 |
 |---|---|
 | `main.tsx` | React 挂载入口（`StrictMode`），引入全局样式 |
+| `vite-env.d.ts` | Vite 客户端类型引用（支持导入 PNG 等静态资源） |
 | `App.tsx` | 根组件：组装 `useTasks` / `usePassthrough` / `useWindowSettings`，渲染标题栏、新建输入框、错误/启动提示条、任务列表、状态栏与无边框缩放把手 |
 | `styles.css` | 透明基线、普通态卡片、穿透只读态（半透明背景+高对比文字阴影）及缩放把手样式 |
 | `components/` | `TitleBar.tsx`、`TaskList.tsx`、`TaskItem.tsx` |

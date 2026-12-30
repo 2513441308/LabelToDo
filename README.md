@@ -12,27 +12,46 @@ Windows 桌面待办标签工具：把待办贴在桌面上，支持半透明鼠
 
 ## 快速开始
 
-开发环境要求：
+### 从源码启动程序（开发模式）
+
+环境要求：
 
 - Windows 10 / 11（自带或已装 WebView2 Runtime）
 - Rust stable（`x86_64-pc-windows-msvc`）+ Visual Studio Build Tools（MSVC C++）
 - Node.js ≥ 20 与 pnpm
 
-常用命令：
+步骤：
+
+1. 在仓库根目录安装前端依赖（首次或依赖变更后）：
+   ```bash
+   pnpm install
+   ```
+2. 启动桌面程序：
+   ```bash
+   pnpm tauri dev
+   ```
+   该命令会先启动 Vite 开发服务器（`beforeDevCommand: pnpm dev`），再编译 Rust 壳层并打开 LabelToDo 卡片窗口；首次编译需要几分钟。
+3. **不要只运行 `pnpm dev`**：它只启动前端网页（浏览器访问 `http://localhost:1420`），没有桌面壳层、托盘图标、全局快捷键和本地文件读写。
+4. 启动后窗口是贴在桌面上的无边框卡片，**不占任务栏**；程序图标（蓝底白勾）显示在卡片左上角与系统托盘图标上，exe 与安装包也带有同一图标。Windows 10/11 可能把新托盘图标收进任务栏右下角的 `^` 隐藏图标区，点开后可将 LabelToDo 拖到常显区域。右键托盘图标选“退出 LabelToDo”彻底退出；卡片右上角 `×` 只隐藏到托盘。
+5. 开发模式默认数据写入仓库根 `user-data/`；需要隔离测试时先设置环境变量 `LABELTODO_DATA_DIR=<临时目录>` 再启动。
+
+### 打包与运行
 
 ```bash
-pnpm install                # 安装前端依赖
-pnpm tauri dev              # 开发模式运行（user-data/ 写入项目根目录）
-pnpm tauri build            # 打包 NSIS 安装包（配置在 bundle.windows.nsis，产物在 target/release/bundle/）
+pnpm tauri build            # 打包 release exe 与 NSIS 安装包
+```
+
+- 可执行文件：`target/release/labeltodo.exe`（单独复制到任意非系统保护目录运行即为便携模式，同目录生成 `user-data/`，程序图标随 exe 一起保留）
+- NSIS 安装包：`target/release/bundle/nsis/LabelToDo_0.1.0_x64-setup.exe`（`currentUser` 安装；请勿把程序放到 `C:\Program Files` 等需要管理员权限写入的目录，安装目录同级生成 `user-data/`）
+
+### 其他检查命令
+
+```bash
 cargo test --workspace      # 运行领域规则与存储层单元测试
 cargo check --workspace     # Rust 整个 workspace 静态编译检查
 pnpm build                  # 前端类型检查 + Vite 构建
 python -B scripts/check_readmes.py  # 目录 README 与草案归档规范检查
 ```
-
-打包产物路径：
-- 可执行文件：`target/release/labeltodo.exe`（单独复制到任意非系统保护目录运行即为便携模式，同目录生成 `user-data/`）
-- NSIS 安装包：`target/release/bundle/nsis/LabelToDo_0.1.0_x64-setup.exe`（`currentUser` 安装，安装目录同级的 `user-data/` 可写；请勿把程序放到 `C:\Program Files` 等需要管理员权限写入的目录）
 
 ## 使用说明
 

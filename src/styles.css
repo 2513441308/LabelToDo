@@ -60,11 +60,13 @@ input {
   pointer-events: none;
 }
 
-.brand-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #58a6ff;
+.brand-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  pointer-events: none;
+  user-select: none;
 }
 
 .task-badge {
