@@ -14,6 +14,7 @@ const COLLAPSED_SHORT: u32 = 46;
 const COLLAPSED_LONG: u32 = 54;
 const SNAP_DISTANCE: i32 = 24;
 const SNAP_ANIMATION_MS: u64 = 170;
+const DETACH_ANIMATION_MS: u64 = 230;
 const MOVE_DEBOUNCE: Duration = Duration::from_millis(220);
 static SYNC_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
@@ -200,6 +201,89 @@ fn expanded_position(area: &WorkArea, edge: DockEdge, tab: Position) -> Position
     }
 }
 
+fn place_drop_position(area: &WorkArea, cursor_x: i32, cursor_y: i32) -> Position {
+    let x = cursor_x - LABEL_WIDTH as i32 / 2;
+    let y = cursor_y - LABEL_HEIGHT as i32 / 2;
+    Position {
+        x: clamp(x, area.x, area.right() - LABEL_WIDTH as i32),
+        y: clamp(y, area.y, area.bottom() - LABEL_HEIGHT as i32),
+    }
+}
+
+fn entrance_rect(app: &AppHandle, origin: Option<(f64, f64, f64, f64)>) -> Option<(i32, i32, u32, u32)> {
+    let (left, top, _width, height) = origin?;
+    let main = app.get_webview_window("main")?;
+    if !main.is_visible().unwrap_or(true) {
+        return None;
+    }
+    let client = main.inner_position().ok()?;
+    let scale = main.scale_factor().ok()?;
+    let start_x = client.x + (left * scale).round() as i32;
+    let start_y = client.y
+        + (top * scale).round() as i32
+        + (((height * scale).round() as i32) - LABEL_HEIGHT as i32) / 2;
+    let area = work_area_for_rect(app, start_x, start_y, LABEL_WIDTH, LABEL_HEIGHT);
+    let x = clamp(start_x, area.x, area.right() - LABEL_WIDTH as i32);
+    let y = clamp(start_y, area.y, area.bottom() - LABEL_HEIGHT as i32);
+    Some((x, y, LABEL_WIDTH, LABEL_HEIGHT))
+}
+
+fn drop_position(app: &AppHandle, fallback_index: usize) -> Position {
+    let Some(cursor) = app.cursor_position().ok() else {
+        return default_label_position(app, fallback_index);
+    };
+    let cursor_x = cursor.x.round() as i32;
+    let cursor_y = cursor.y.round() as i32;
+    let area = work_area_for_rect(app, cursor_x, cursor_y, LABEL_WIDTH, LABEL_HEIGHT);
+    let occupied: Vec<(i32, i32)> = app
+        .webview_windows()
+        .into_iter()
+        .filter(|(label, _)| label.starts_with("label-"))
+        .filter_map(|(_, window)| window.outer_position().ok().map(|pos| (pos.x, pos.y)))
+        .collect();
+    let base = place_drop_position(&area, cursor_x, cursor_y);
+    let mut candidate = base;
+    for _ in 0..24 {
+        let overlaps = occupied.iter().any(|(x, y)| {
+            (candidate.x - x).abs() < LABEL_WIDTH as i32 + 4
+                && (candidate.y - y).abs() < LABEL_HEIGHT as i32 + 4
+        });
+        if !overlaps {
+            return candidate;
+        }
+        let next_y = candidate.y + LABEL_HEIGHT as i32 + 8;
+        if next_y + LABEL_HEIGHT as i32 <= area.bottom() {
+            candidate.y = next_y;
+        } else {
+            let next_x = candidate.x + LABEL_WIDTH as i32 + 8;
+            if next_x + LABEL_WIDTH as i32 <= area.right() {
+                candidate.x = next_x;
+                candidate.y = base.y;
+            } else {
+                break;
+            }
+        }
+    }
+    candidate
+}
+
+fn main_contains_point(app: &AppHandle, x: i32, y: i32) -> bool {
+    let Some(main) = app.get_webview_window("main") else {
+        return false;
+    };
+    if !main.is_visible().unwrap_or(true) {
+        return false;
+    }
+    let (Ok(pos), Ok(size)) = (main.outer_position(), main.outer_size()) else {
+        return false;
+    };
+    let margin = 8;
+    x >= pos.x - margin
+        && x < pos.x + size.width as i32 + margin
+        && y >= pos.y - margin
+        && y < pos.y + size.height as i32 + margin
+}
+
 fn default_label_position(app: &AppHandle, index: usize) -> Position {
     if let Some(main) = app.get_webview_window("main") {
         if let (Ok(pos), Ok(size)) = (main.outer_position(), main.inner_size()) {
@@ -280,11 +364,19 @@ fn main_is_visible(app: &AppHandle) -> bool {
 /// 在 Tauri 主线程上根据任务列表创建/关闭标签窗口。
 pub fn sync_label_windows(app: &AppHandle, tasks: &[Task]) {
     let _guard = SYNC_LOCK.lock().unwrap_or_else(|err| err.into_inner());
-    logging::info("labels", format!("同步任务标签窗口：{} 个任务", tasks.len()));
-    let wanted: Vec<(String, usize)> = tasks
+    let detached_tasks: Vec<(usize, &Task)> = tasks
         .iter()
         .enumerate()
-        .map(|(index, task)| (encode_window_label(&task.id), index))
+        .filter(|(_, task)| task.label.detached)
+        .collect();
+    logging::info(
+        "labels",
+        format!("同步任务标签窗口：{} 个拖出任务", detached_tasks.len()),
+    );
+    let wanted: Vec<(String, usize)> = detached_tasks
+        .iter()
+        .enumerate()
+        .map(|(slot, (_, task))| (encode_window_label(&task.id), slot))
         .collect();
     let existing: Vec<String> = app
         .webview_windows()
@@ -314,14 +406,20 @@ pub fn sync_label_windows(app: &AppHandle, tasks: &[Task]) {
         .iter()
         .find(|window| window.label == "main")
         .and_then(|window| window.additional_browser_args.clone());
-    for (index, task) in tasks.iter().enumerate() {
+    let state = app.state::<AppState>();
+    for (slot, (global_index, task)) in detached_tasks.iter().enumerate() {
         let label = encode_window_label(&task.id);
         if app.get_webview_window(&label).is_some() {
             continue;
         }
-        let (mut x, mut y, width, height) = initial_geometry(app, task, index);
+        let entrance = state
+            .label_entrances
+            .lock()
+            .ok()
+            .and_then(|mut map| map.remove(&task.id));
+        let (mut x, mut y, width, height) = initial_geometry(app, task, *global_index);
         if task.label.position.is_none() && !task.label.collapsed {
-            let pos = free_label_position(app, index, &occupied);
+            let pos = free_label_position(app, slot, &occupied);
             x = pos.x;
             y = pos.y;
         }
@@ -343,21 +441,37 @@ pub fn sync_label_windows(app: &AppHandle, tasks: &[Task]) {
         }
         match builder.build() {
             Ok(window) => {
-                suppress_label_moves(app, &task.id, 800);
-                let _ = window.set_size(PhysicalSize::new(width, height));
-                let _ = window.set_position(PhysicalPosition::new(x, y));
+                suppress_label_moves(app, &task.id, DETACH_ANIMATION_MS + 500);
                 if visible {
-                    let _ = window.show();
+                    if let Some((sx, sy, sw, sh)) = entrance {
+                        let _ = window.set_size(PhysicalSize::new(sw, sh));
+                        let _ = window.set_position(PhysicalPosition::new(sx, sy));
+                        let _ = window.show();
+                        animate_window_rect(
+                            app,
+                            &label,
+                            (sx, sy, sw, sh),
+                            (x, y, width, height),
+                            DETACH_ANIMATION_MS,
+                        );
+                    } else {
+                        let _ = window.set_size(PhysicalSize::new(width, height));
+                        let _ = window.set_position(PhysicalPosition::new(x, y));
+                        let _ = window.show();
+                        let _ = window.set_size(PhysicalSize::new(width, height));
+                        let _ = window.set_position(PhysicalPosition::new(x, y));
+                        let resize_window = window.clone();
+                        std::thread::spawn(move || {
+                            for delay in [80u64, 240u64] {
+                                std::thread::sleep(Duration::from_millis(delay));
+                                let _ = resize_window.set_size(PhysicalSize::new(width, height));
+                                let _ = resize_window.set_position(PhysicalPosition::new(x, y));
+                            }
+                        });
+                    }
+                } else {
                     let _ = window.set_size(PhysicalSize::new(width, height));
                     let _ = window.set_position(PhysicalPosition::new(x, y));
-                    let resize_window = window.clone();
-                    std::thread::spawn(move || {
-                        for delay in [80u64, 240u64] {
-                            std::thread::sleep(Duration::from_millis(delay));
-                            let _ = resize_window.set_size(PhysicalSize::new(width, height));
-                            let _ = resize_window.set_position(PhysicalPosition::new(x, y));
-                        }
-                    });
                 }
                 logging::info("labels", format!("创建标签窗口成功 {label}"));
             }
@@ -507,6 +621,14 @@ fn finish_label_move(app: &AppHandle, task_id: &str) {
     if label.position == Some(current_pos) {
         return;
     }
+    let center_x = pos.x + size.width as i32 / 2;
+    let center_y = pos.y + size.height as i32 / 2;
+    if main_contains_point(app, center_x, center_y) {
+        if let Err(err) = attach_task(app, &state, task_id) {
+            logging::error("labels", err);
+        }
+        return;
+    }
     let area = work_area_for_rect(app, pos.x, pos.y, size.width, size.height);
     let (edge, distance) = nearest_edge(&area, pos.x, pos.y, size.width as i32, size.height as i32);
     if distance <= SNAP_DISTANCE {
@@ -560,6 +682,73 @@ fn finish_label_move(app: &AppHandle, task_id: &str) {
             logging::error("labels", err);
         }
     }
+}
+
+/// 将主卡片任务拖出为独立桌面标签，位置取当前鼠标落点。
+pub fn detach_task(
+    app: &AppHandle,
+    state: &AppState,
+    task_id: &str,
+    origin: Option<(f64, f64, f64, f64)>,
+) -> Result<Vec<Task>, String> {
+    let index = {
+        let guard = state.tasks.lock().map_err(|_| "读取待办列表失败".to_string())?;
+        guard
+            .iter()
+            .position(|task| task.id == task_id)
+            .ok_or_else(|| "待办不存在".to_string())?
+    };
+    let position = drop_position(app, index);
+    let entrance_origin = entrance_rect(app, origin);
+    if let Some(rect) = entrance_origin {
+        logging::info(
+            "labels",
+            format!(
+                "拖出标签动画：{task_id} 起点({},{}) 终点({},{})",
+                rect.0, rect.1, position.x, position.y
+            ),
+        );
+        if let Ok(mut map) = state.label_entrances.lock() {
+            map.insert(task_id.to_string(), rect);
+        }
+    }
+    let tasks = match update_label(app, state, task_id, |label| {
+        label.detached = true;
+        label.position = Some(position);
+        label.dock_edge = None;
+        label.collapsed = false;
+    }) {
+        Ok(tasks) => tasks,
+        Err(err) => {
+            if let Ok(mut map) = state.label_entrances.lock() {
+                map.remove(task_id);
+            }
+            return Err(err);
+        }
+    };
+    logging::info(
+        "labels",
+        format!(
+            "任务拖出为桌面标签：{task_id} 位置({},{})",
+            position.x, position.y
+        ),
+    );
+    Ok(tasks)
+}
+
+/// 将桌面标签拖回/收回到主卡片：清除标签窗口状态并销毁窗口。
+pub fn attach_task(app: &AppHandle, state: &AppState, task_id: &str) -> Result<Vec<Task>, String> {
+    let tasks = update_label(app, state, task_id, |label| {
+        label.detached = false;
+        label.position = None;
+        label.dock_edge = None;
+        label.collapsed = false;
+    })?;
+    if let Some(window) = app.get_webview_window(&window_label_name(task_id)) {
+        let _ = window.destroy();
+    }
+    logging::info("labels", format!("任务标签已拖回主卡片：{task_id}"));
+    Ok(tasks)
 }
 
 pub fn expand_label(app: &AppHandle, state: &AppState, task_id: &str) -> Result<(), String> {
@@ -666,6 +855,60 @@ mod tests {
         assert_eq!(collapsed_size(DockEdge::Bottom), (46, 54));
         assert_eq!(collapsed_size(DockEdge::Left), (54, 46));
         assert_eq!(collapsed_size(DockEdge::Right), (54, 46));
+    }
+
+    #[test]
+    fn detached_flag_is_required_to_keep_label_state() {
+        let mut attached = Task {
+            id: "a".into(),
+            text: "一".into(),
+            completed: false,
+            created_at: 1,
+            updated_at: 1,
+            label: TaskLabel {
+                color: "#ffffff".into(),
+                detached: false,
+                position: Some(Position { x: 10, y: 20 }),
+                dock_edge: Some(DockEdge::Top),
+                collapsed: true,
+            },
+        };
+        let mut detached = attached.clone();
+        detached.id = "b".into();
+        detached.label.detached = true;
+        let normalized = labeltodo_core::rules::normalize_tasks(vec![attached.clone(), detached])
+            .unwrap();
+        assert!(!normalized[0].label.detached);
+        assert_eq!(normalized[0].label.position, None);
+        assert_eq!(normalized[0].label.dock_edge, None);
+        assert!(!normalized[0].label.collapsed);
+        assert!(normalized[1].label.detached);
+        assert_eq!(normalized[1].label.position, Some(Position { x: 10, y: 20 }));
+        assert!(normalized[1].label.collapsed);
+        attached.label.detached = true;
+        assert!(attached.label.detached);
+    }
+
+    #[test]
+    fn drop_position_clamps_into_work_area() {
+        let area = WorkArea {
+            x: 0,
+            y: 0,
+            width: 1920,
+            height: 1080,
+        };
+        assert_eq!(
+            place_drop_position(&area, 500, 400),
+            Position { x: 390, y: 368 }
+        );
+        assert_eq!(
+            place_drop_position(&area, -100, -100),
+            Position { x: 0, y: 0 }
+        );
+        assert_eq!(
+            place_drop_position(&area, 5000, 5000),
+            Position { x: 1700, y: 1016 }
+        );
     }
 
     #[test]

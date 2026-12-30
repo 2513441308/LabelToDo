@@ -8,7 +8,6 @@ interface TitleBarProps {
   onOpenSettings: () => void;
   onToggleTop: () => void;
   onTogglePassthrough: () => void;
-  onMinimize: () => void;
   onClose: () => void;
 }
 
@@ -20,7 +19,6 @@ export function TitleBar({
   onOpenSettings,
   onToggleTop,
   onTogglePassthrough,
-  onMinimize,
   onClose,
 }: TitleBarProps) {
   return (
@@ -62,15 +60,6 @@ export function TitleBar({
             disabled={!trayAvailable}
           >
             👁
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            title="最小化为贴边大标签"
-            aria-label="最小化为贴边标签"
-            onClick={onMinimize}
-          >
-            −
           </button>
           <button
             type="button"

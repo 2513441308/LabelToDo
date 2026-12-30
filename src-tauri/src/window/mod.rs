@@ -1,7 +1,6 @@
 //! 窗口行为汇总模块：穿透、置顶、托盘、快捷键、位置恢复。
 
 pub mod labels;
-pub mod panel;
 pub mod passthrough;
 pub mod position;
 pub mod shortcuts;
@@ -12,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use labeltodo_core::model::{Position, Settings, Size, Task};
+use labeltodo_core::model::{Settings, Task};
 use tauri::menu::{CheckMenuItem, MenuItem};
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Wry};
 
@@ -35,12 +34,8 @@ pub struct AppState {
     pub exiting: AtomicBool,
     /// 任务标签窗口拖动防抖状态。
     pub label_moves: Mutex<HashMap<String, labels::LabelMoveTracker>>,
-    /// 主面板是否已最小化为贴边大标签。
-    pub panel_collapsed: AtomicBool,
-    /// 主面板最小化前的位置与尺寸。
-    pub panel_restore: Mutex<Option<(Position, Size)>>,
-    /// 主面板动画期间抑制几何写盘。
-    pub panel_animating_until: Mutex<Option<Instant>>,
+    /// 新拖出标签窗口的入场动画起点（物理像素矩形）。
+    pub label_entrances: Mutex<HashMap<String, (i32, i32, u32, u32)>>,
 }
 
 pub struct AppData {
@@ -62,32 +57,12 @@ impl AppState {
             tray: Mutex::new(None),
             exiting: AtomicBool::new(false),
             label_moves: Mutex::new(HashMap::new()),
-            panel_collapsed: AtomicBool::new(false),
-            panel_restore: Mutex::new(None),
-            panel_animating_until: Mutex::new(None),
+            label_entrances: Mutex::new(HashMap::new()),
         }
     }
 
     pub fn is_exiting(&self) -> bool {
         self.exiting.load(Ordering::SeqCst)
-    }
-
-    pub fn is_panel_collapsed(&self) -> bool {
-        self.panel_collapsed.load(Ordering::SeqCst)
-    }
-
-    pub fn suppress_main_geometry(&self, duration_ms: u64) {
-        if let Ok(mut guard) = self.panel_animating_until.lock() {
-            *guard = Some(Instant::now() + Duration::from_millis(duration_ms));
-        }
-    }
-
-    pub fn is_main_geometry_suppressed(&self) -> bool {
-        self.panel_animating_until
-            .lock()
-            .ok()
-            .and_then(|guard| *guard)
-            .is_some_and(|until| Instant::now() < until)
     }
 }
 

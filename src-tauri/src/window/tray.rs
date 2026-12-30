@@ -7,7 +7,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::logging;
-use super::{labels, passthrough, panel, position, AppState};
+use super::{labels, passthrough, position, AppState};
 
 const TRAY_ID: &str = "main-tray";
 pub const EXIT_REQUESTED: &str = "exit-requested";
@@ -92,9 +92,6 @@ pub fn toggle_window_visibility(app: &AppHandle) {
         let _ = window.hide();
         labels::set_labels_visible(app, false);
     } else {
-        if state_is_panel_collapsed(app) {
-            let _ = panel::expand_main(app);
-        }
         let _ = window.show();
         let _ = window.set_focus();
         labels::set_labels_visible(app, true);
@@ -106,10 +103,6 @@ fn toggle_passthrough_from_tray(app: &AppHandle) {
     if let Err(e) = passthrough::toggle_passthrough(app, &state) {
         logging::error("tray", format!("托盘切换穿透失败：{e}"));
     }
-}
-
-fn state_is_panel_collapsed(app: &AppHandle) -> bool {
-    app.state::<AppState>().is_panel_collapsed()
 }
 
 pub fn toggle_always_on_top(app: &AppHandle) -> Result<(), String> {

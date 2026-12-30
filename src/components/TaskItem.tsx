@@ -63,13 +63,13 @@ export function TaskItem({ task, index, passthrough, onToggle, onSaveText, onRem
   } as React.CSSProperties;
 
   return (
-    <li ref={setNodeRef} style={style} className={`task-item${task.completed ? " done" : ""}${isDragging ? " dragging" : ""}`}>
+    <li ref={setNodeRef} style={style} data-task-id={task.id} className={`task-item${task.completed ? " done" : ""}${isDragging ? " dragging" : ""}`}>
       {!passthrough && (
         <button
           type="button"
           className="drag-handle"
-          aria-label="拖动排序"
-          title="按住拖动排序"
+          aria-label="拖动排序或拖出为桌面标签"
+          title="按住拖动排序；拖出卡片成为桌面标签"
           {...attributes}
           {...listeners}
         >

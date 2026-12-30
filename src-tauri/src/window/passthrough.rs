@@ -32,10 +32,6 @@ pub fn set_passthrough(app: &AppHandle, state: &AppState, enabled: bool) -> Resu
     }
 
     if enabled {
-        if state.is_panel_collapsed() {
-            logging::error("passthrough", "主面板已最小化，无法进入穿透模式");
-            return Err("主面板已最小化，请先展开主面板".into());
-        }
         if !tray::is_available(app) {
             logging::error("passthrough", "系统托盘不可用，无法进入穿透模式");
             return Err("系统托盘不可用，无法进入穿透模式".into());

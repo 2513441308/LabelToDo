@@ -80,6 +80,17 @@ export function TaskLabelWindow({ taskId }: { taskId: string }) {
     void invoke("collapse_task_label", { taskId }).catch((err) => logError("collapse_task_label", err));
   }, [taskId]);
 
+  const attach = useCallback(() => {
+    void invoke("attach_task_label", { taskId }).catch((err) => logError("attach_task_label", err));
+  }, [taskId]);
+
+  const changeColor = useCallback(
+    (color: string) => {
+      void invoke("set_task_color", { taskId, color }).catch((err) => logError("set_task_color", err));
+    },
+    [taskId],
+  );
+
   if (!task) return null;
 
   const color = normalizeLabelColor(task.label?.color);
@@ -106,26 +117,45 @@ export function TaskLabelWindow({ taskId }: { taskId: string }) {
     <main
       className={`task-label task-label-expanded style-${labelStyle} theme-${theme}`}
       data-task-id={taskId}
-      title="按住拖动；拖到屏幕边缘自动吸附折叠"
+      title="按住拖动；拖到屏幕边缘自动吸附折叠；拖回主卡片恢复列表"
       onMouseDown={(event) => {
         if (event.button === 0 && !(event.target as HTMLElement).closest("button,input")) {
           void getCurrentWindow().startDragging().catch((err) => logError("label_drag", err));
         }
       }}
     >
-      <TagShape styleName={labelStyle} fill={hexToRgba(color, 0.95)} className="task-label-shape" />
-      <span className="task-label-index">{index + 1}</span>
-      <span className={`task-label-text${task.completed ? " done" : ""}`}>{task.text}</span>
-      <button
-        type="button"
-        className="task-label-collapse"
-        title="吸附到最近屏幕边缘并折叠"
-        aria-label="折叠任务标签"
-        onMouseDown={(event) => event.stopPropagation()}
-        onClick={collapse}
-      >
-        −
-      </button>
+       <TagShape styleName={labelStyle} fill={hexToRgba(color, 0.95)} className="task-label-shape" />
+       <span className="task-label-index">{index + 1}</span>
+       <span className={`task-label-text${task.completed ? " done" : ""}`}>{task.text}</span>
+       <input
+         type="color"
+         className="task-label-color"
+         value={color}
+         title="修改标签颜色"
+         aria-label="修改标签颜色"
+         onMouseDown={(event) => event.stopPropagation()}
+         onChange={(event) => changeColor(event.currentTarget.value)}
+       />
+       <button
+         type="button"
+         className="task-label-return"
+         title="移回主卡片列表"
+         aria-label="移回主卡片"
+         onMouseDown={(event) => event.stopPropagation()}
+         onClick={attach}
+       >
+         ↩
+       </button>
+       <button
+         type="button"
+         className="task-label-collapse"
+         title="吸附到最近屏幕边缘并折叠"
+         aria-label="折叠任务标签"
+         onMouseDown={(event) => event.stopPropagation()}
+         onClick={collapse}
+       >
+         −
+       </button>
     </main>
   );
 }

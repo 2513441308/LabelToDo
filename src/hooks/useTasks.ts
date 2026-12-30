@@ -171,6 +171,38 @@ export function useTasks() {
     [commitTasks],
   );
 
+  const detachTask = useCallback(
+    (id: string, origin?: { x: number; y: number; width: number; height: number }) => {
+      const previous = tasksRef.current;
+      const next = previous.map((task) =>
+        task.id === id
+          ? {
+              ...task,
+              label: { ...task.label, detached: true, position: null, dockEdge: null, collapsed: false },
+            }
+          : task,
+      );
+      tasksRef.current = next;
+      setTasks(next);
+      void invoke("detach_task_label", {
+        taskId: id,
+        originX: origin?.x ?? null,
+        originY: origin?.y ?? null,
+        originWidth: origin?.width ?? null,
+        originHeight: origin?.height ?? null,
+      })
+        .then(() => {
+          // 后端会持久化位置并创建独立标签窗口，随后以 tasks-updated 同步真实位置
+        })
+        .catch((err) => {
+          logError("detach_task_label", err);
+          tasksRef.current = previous;
+          setTasks(previous);
+        });
+    },
+    [],
+  );
+
   const changeTaskColor = useCallback((id: string, color: string) => {
     const previous = tasksRef.current;
     const next = previous.map((task) =>
@@ -201,6 +233,7 @@ export function useTasks() {
     removeTask,
     reorderTasks,
     changeTaskColor,
+    detachTask,
     flushSave,
     finishExit,
   };

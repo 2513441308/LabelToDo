@@ -116,6 +116,7 @@ export function buildTask(text: string, color = TASK_LABEL_COLORS[0]): Task | nu
     updatedAt: now,
     label: {
       color: normalizeLabelColor(color),
+      detached: false,
       position: null,
       dockEdge: null,
       collapsed: false,

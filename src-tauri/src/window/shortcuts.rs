@@ -6,7 +6,7 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use crate::logging;
-use super::{panel, passthrough, AppState};
+use super::{passthrough, AppState};
 
 /// 根据设置注册快捷键；返回可能出现的启动提示（注册失败时降级为托盘/UI 操作）。
 pub fn register_shortcuts(app: &AppHandle, state: &AppState) -> Option<String> {
@@ -95,7 +95,6 @@ pub fn handle_shortcut(app: &AppHandle, shortcut: Shortcut, state: ShortcutState
 
 /// Ctrl+Alt+N：退出穿透（如处于穿透）、显示并聚焦窗口，请求前端聚焦新建输入框。
 pub fn request_new_task(app: &AppHandle, state: &AppState) {
-    panel::expand_if_collapsed(app);
     let in_passthrough = state
         .inner
         .lock()

@@ -94,6 +94,9 @@ pub struct TaskLabel {
     /// 标签背景颜色（`#rrggbb`）。
     #[serde(default)]
     pub color: String,
+    /// 是否已拖出主卡片成为独立桌面标签（`true` 时主卡片列表不显示该任务）。
+    #[serde(default)]
+    pub detached: bool,
     /// 标签窗口左上角位置（物理像素）。
     #[serde(default)]
     pub position: Option<Position>,

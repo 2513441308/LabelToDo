@@ -57,7 +57,11 @@ pub fn normalize_tasks(mut tasks: Vec<Task>) -> Result<Vec<Task>, String> {
     for (index, task) in tasks.iter_mut().enumerate() {
         task.text = task.text.trim().to_string();
         task.label.color = normalize_task_color(&task.label.color, index);
-        if task.label.dock_edge.is_none() {
+        if !task.label.detached {
+            task.label.position = None;
+            task.label.dock_edge = None;
+            task.label.collapsed = false;
+        } else if task.label.dock_edge.is_none() {
             task.label.collapsed = false;
         }
     }
@@ -182,6 +186,8 @@ mod tests {
         assert_eq!(out[0].label.color, TASK_LABEL_COLORS[0]);
         assert_eq!(out[1].label.color, "#aabbcc");
         assert!(!out[0].label.collapsed);
+        assert!(!out[0].label.detached);
+        assert_eq!(out[0].label.position, None);
     }
 
     #[test]

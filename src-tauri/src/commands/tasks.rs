@@ -41,10 +41,11 @@ pub async fn save_tasks(tasks: Vec<Task>, app: AppHandle, state: State<'_, AppSt
         let mut next = normalized;
         for (index, task) in next.iter_mut().enumerate() {
             if let Some(old) = guard.iter().find(|old| old.id == task.id) {
-                // 标签位置/折叠/颜色由后端标签窗口与颜色命令管理，避免主界面旧快照覆盖
+                // 标签颜色/拖出状态/位置/折叠由后端标签窗口与颜色命令管理，避免主界面旧快照覆盖
                 task.label = old.label.clone();
             } else {
                 task.label.color = normalize_task_color(&task.label.color, index);
+                task.label.detached = false;
                 task.label.position = None;
                 task.label.dock_edge = None;
                 task.label.collapsed = false;

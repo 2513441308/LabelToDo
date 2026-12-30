@@ -5,15 +5,11 @@ import { logError } from "./logging";
 
 export function useWindowSettings() {
   const [alwaysOnTop, setAlwaysOnTop] = useState<boolean | null>(null);
-  const [panelCollapsed, setPanelCollapsed] = useState(false);
 
   useEffect(() => {
-    const subscriptions = [
-      listen<boolean>("always-on-top-changed", ({ payload }) => setAlwaysOnTop(payload)),
-      listen<boolean>("main-panel-collapsed", ({ payload }) => setPanelCollapsed(Boolean(payload))),
-    ];
+    const subscription = listen<boolean>("always-on-top-changed", ({ payload }) => setAlwaysOnTop(payload));
     return () => {
-      for (const subscription of subscriptions) void subscription.then((stop) => stop());
+      void subscription.then((stop) => stop());
     };
   }, []);
 
@@ -57,5 +53,5 @@ export function useWindowSettings() {
     }
   }, []);
 
-  return { alwaysOnTop, panelCollapsed, run, saveAppearance, exportTasks, exportLogs };
+  return { alwaysOnTop, run, saveAppearance, exportTasks, exportLogs };
 }

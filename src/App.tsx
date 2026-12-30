@@ -44,6 +44,7 @@ export default function App() {
     removeTask,
     reorderTasks,
     changeTaskColor,
+    detachTask,
     flushSave,
     finishExit,
   } = useTasks();
@@ -60,7 +61,7 @@ export default function App() {
     void flushSave();
   });
 
-  const { alwaysOnTop, panelCollapsed, run: runWindowCommand, saveAppearance, exportTasks, exportLogs } =
+  const { alwaysOnTop, run: runWindowCommand, saveAppearance, exportTasks, exportLogs } =
     useWindowSettings();
 
   useEffect(() => {
@@ -151,36 +152,12 @@ export default function App() {
     void runWindowCommand("close_card");
   };
 
-  const handleMinimize = () => {
-    finishActiveInput();
-    setSettingsOpen(false);
-    void runWindowCommand("collapse_main_panel");
-  };
-
+  const visibleTasks = tasks.filter((task) => !task.label?.detached);
   const backgroundColor = normalizeHexColor(settings?.backgroundColor ?? DEFAULT_BACKGROUND_COLOR);
   const opacity = passthrough
     ? settings?.passthroughOpacity ?? DEFAULT_PASSTHROUGH_OPACITY
     : settings?.opacity ?? DEFAULT_OPACITY;
   const theme = themeForColor(backgroundColor);
-
-  if (panelCollapsed) {
-    return (
-      <main
-        className={`card theme-${theme} panel-tab-card`}
-        style={{ backgroundColor: hexToRgba(backgroundColor, Math.max(opacity, 0.9)) }}
-      >
-        <button
-          type="button"
-          className="panel-tab-button"
-          title="点击展开待办面板"
-          aria-label="展开待办面板"
-          onClick={() => void runWindowCommand("expand_main_panel")}
-        >
-          待办 {tasks.length}
-        </button>
-      </main>
-    );
-  }
 
   return (
     <main
@@ -191,14 +168,13 @@ export default function App() {
         passthrough={passthrough}
         alwaysOnTop={alwaysOnTop ?? settings?.alwaysOnTop ?? true}
         trayAvailable={trayAvailable}
-        taskCount={tasks.length}
+        taskCount={visibleTasks.length}
         onOpenSettings={() => {
           finishActiveInput();
           setSettingsOpen(true);
         }}
         onToggleTop={() => void runWindowCommand("toggle_always_on_top")}
         onTogglePassthrough={() => void togglePassthrough()}
-        onMinimize={handleMinimize}
         onClose={handleClose}
       />
 
@@ -237,6 +213,7 @@ export default function App() {
           onRemove={removeTask}
           onReorder={reorderTasks}
           onChangeColor={changeTaskColor}
+          onDetach={detachTask}
         />
       </div>
 

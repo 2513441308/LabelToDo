@@ -3,6 +3,7 @@ export type TaskLabelStyle = "classic" | "slant" | "ticket" | "ribbon" | "folded
 
 export interface TaskLabel {
   color: string;
+  detached: boolean;
   position: Position | null;
   dockEdge: DockEdge | null;
   collapsed: boolean;
