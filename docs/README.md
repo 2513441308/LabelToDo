@@ -63,6 +63,7 @@
 | [`changes/2026-12-29-mvp-implementation.md`](changes/2026-12-29-mvp-implementation.md) | MVP S1–S4 实现、V1–V5 真机验收证据与剩余待验证项 |
 | [`changes/2026-12-30-mvp-defect-fixes.md`](changes/2026-12-30-mvp-defect-fixes.md) | 2026-12-30 缺陷修复、数据保全与窗口交互复测证据 |
 | [`changes/2026-12-30-source-start-guide-and-titlebar-icon.md`](changes/2026-12-30-source-start-guide-and-titlebar-icon.md) | 2026-12-30 源码启动说明与卡片标题栏应用图标 |
+| [`changes/2026-12-30-vite-watch-ignore-target.md`](changes/2026-12-30-vite-watch-ignore-target.md) | 2026-12-30 修复 Vite 监听 `target/` 导致 `pnpm tauri dev` EBUSY 崩溃 |
 | [`incidents/2026-12-30-mvp-data-safety-and-window-state.md`](incidents/2026-12-30-mvp-data-safety-and-window-state.md) | 数据保全与窗口交互缺陷的十步排障与根因记录 |
 | [`proposals/README.md`](proposals/README.md) | 开发草案目录说明、状态流转与旧版归档规则 |
 | [`baseline/README.md`](baseline/README.md) | 需求基准目录说明 |
