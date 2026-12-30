@@ -49,7 +49,7 @@
 
 ## 实际变更与状态
 
-- 主草案：[`docs/proposals/03-待验证/mvp/2026-12-29-MVP开发草案.md`](../proposals/03-待验证/mvp/2026-12-29-MVP开发草案.md)（v3，仍处待验证）。
+- 主草案：[MVP 主草案](../proposals/03-待验证/mvp/2026-12-29-MVP开发草案.md)（问题关闭时为 v3，处于待验证）。
 - 变更与实测记录：[`docs/changes/2026-12-30-mvp-defect-fixes.md`](../changes/2026-12-30-mvp-defect-fixes.md)。
 - 历史记录更正：[`docs/changes/2026-12-29-mvp-implementation.md`](../changes/2026-12-29-mvp-implementation.md)。
 - 当前状态：缺陷已修复并在本机复测；代码改动未提交、未推送。

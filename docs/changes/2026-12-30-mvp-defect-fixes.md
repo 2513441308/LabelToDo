@@ -4,7 +4,7 @@
 
 - 日期：2026-12-30；基线：`main` 分支 `c3ab5fd`（工作区干净，已推送的 MVP 实现）。
 - 变更性质：同范围缺陷修复与文档纠偏，不扩展 MVP 功能，不改变 `todos.json` / `settings.json` 的 `version: 1` 格式。
-- 关联记录：[问题与排障 · MVP 数据保全与窗口交互缺陷复查](../incidents/2026-12-30-mvp-data-safety-and-window-state.md)、现行主草案 [MVP 开发草案 v3](../proposals/03-待验证/mvp/2026-12-29-MVP开发草案.md)。
+- 关联记录：[问题与排障 · MVP 数据保全与窗口交互缺陷复查](../incidents/2026-12-30-mvp-data-safety-and-window-state.md)、[MVP 主草案](../proposals/03-待验证/mvp/2026-12-29-MVP开发草案.md)（本次复查对应 v3）。
 
 ## 关联问题、方案与确认范围
 

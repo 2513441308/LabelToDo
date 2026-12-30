@@ -7,7 +7,7 @@ Windows 桌面待办标签工具：把待办贴在桌面上，支持半透明鼠
 
 - **技术栈**：Rust + Tauri 2 + React + TypeScript + Vite
 - **主题与设置**：默认淡黄色卡片（`#fff6c8`），可在卡片内设置面板自定义界面颜色、普通/穿透态透明度与 6 种标签样式（经典吊牌/斜角吊牌/票券/丝带牌/折角便签/胶囊牌）
-- **任务标签**：主卡片内任务使用紧凑彩色序号牌（集体样式）；将任务行拖出主卡片即成为独立桌面吊牌标签（单个样式，颜色互不相同），并从主卡片消失；将吊牌拖回主卡片（或点 `↩`）恢复列表行，两者不会同时存在。吊牌可拖到屏幕四边吸附折叠为带箭头的序号头（按吸附边垂直/水平挂起），单击展开；拖动/吸附/展开带缓出动画
+- **任务标签**：任务行拖出卡片后以吊牌预览跟随，松手才成为独立桌面标签；拖回或点 `↩` 恢复列表行。吊牌贴近屏幕边缘松手后收成编号头，单击从原位置展开。
 - **主面板**：主卡片不提供贴边隐藏/最小化；标题栏 `×` 仅隐藏到系统托盘
 - **日志与导出**：启动损坏、快捷键注册失败、保存失败等错误只写入 `user-data/logs/labeltodo-YYYY-MM-DD.log`（按天轮转，保留最近 7 天），不在界面弹错误条；设置面板提供待办（JSON/Markdown/TXT）与日志另存为
 - **数据存储**：本地 JSON（便携模式，保存在可执行文件所在目录的 `user-data/` 下）
@@ -108,8 +108,8 @@ python -B scripts/check_readmes.py  # 目录 README 与草案归档规范检查
 
 - 开发规范 Skill：`project-development/SKILL.md`（接入规则见 `AGENTS.md`，含“先复述确认再开工”与目录 README 规范）。
 - 文档索引与写作约定：`docs/README.md`。
-- 需求基准：`docs/baseline/mvp-requirements.json`；方案草案总索引：`docs/proposals/README.md`（现行 MVP 主稿：`docs/proposals/03-待验证/mvp/2026-12-29-MVP开发草案.md`）。
-- 变更记录：`docs/changes/`（本日新增 `2026-12-30-logging-and-export.md`、`2026-12-30-task-label-windows.md`、`2026-12-30-task-label-exclusive.md`）。
+- [需求基准](docs/baseline/mvp-requirements.json) · [方案草案总索引](docs/proposals/README.md) · [变更记录总索引](docs/changes/README.md)
+- 任务拖拽与贴边动画：[专项草案](docs/proposals/04-已实施/task-label-motion/2026-12-30-任务拖拽与贴边动画.md) · [Windows 实测](docs/changes/2026-12-30-row-drag-smoothness.md)
 - 运行日志：`<数据目录>/logs/labeltodo-YYYY-MM-DD.log`（按天轮转，保留最近 7 天；设置面板可另存为）。
 
 ## 许可证

@@ -14,14 +14,14 @@
 | `logging.rs` | 按天日志文件 `logs/labeltodo-YYYY-MM-DD.log`（UTC 日期）、保留最近 7 天、`info`/`warn`/`error` 写入与 `export_content()` 拼接日志；界面不再显示启动/保存错误条 |
 | `commands/` | IPC 接口：`load_state`、`save_tasks`、`save_appearance`、`export_tasks_save_as`、`export_logs_save_as`、`log_message`、任务标签拖出/拖回/折叠展开/改色、穿透、置顶、退出等 |
 | `storage/` | `user-data` 路径解析、原子写入、损坏文件备份恢复 |
-| `window/` | 任务标签窗口（`labels`：仅对拖出任务创建、拖回销毁、四边吸附、挂起箭头与动画）、穿透状态机、置顶、位置尺寸恢复与防抖保存、托盘菜单与快捷键回调、窗口动画工具 |
+| `window/` | 管理跟手预览与正式标签窗口分配、贴边动画、拖回和恢复；另负责穿透、置顶、主窗口几何、托盘和快捷键 |
 
 ## 接口与数据流
 
 - `main.rs` → `labeltodo_lib::run()` → 构建 `tauri::Builder`（插件、setup、on_window_event、`generate_handler!`）→ 事件循环。
-- 前端经过 `load_state`/`save_tasks`/`save_appearance` 等命令与后端交互；任务标签窗口按 Tauri 窗口名 `label-<task_id hex>` 创建，前端按窗口标签解码任务 ID 渲染独立标签页。
-- 事件名：`passthrough-changed`、`new-task-requested`、`exit-requested`、`always-on-top-changed`、`tasks-updated`、`settings-updated`。
-- 设置与任务更新通过 `tasks-updated`/`settings-updated` 推送给主卡片与所有任务标签窗口；主卡片只显示 `label.detached=false` 的任务，`save_tasks` 写盘成功后同步创建/销毁拖出任务的标签窗口。
+- 前端通过 IPC 调用 Rust；标签窗口名形如 `label-<序号>`，由 Rust 保存窗口与任务的分配关系。标签窗口用 `get_label_window_state` 获取自身视图，并接收定向的 `label-window-state` 更新；主卡片用 `drag-preview-visibility` 协调拖动源行的显隐。
+- 共用事件：`passthrough-changed`、`new-task-requested`、`exit-requested`、`always-on-top-changed`、`tasks-updated`、`settings-updated`。
+- 任务和设置变更使用 `tasks-updated`/`settings-updated`。`save_tasks` 写盘后同步窗口分配；预览窗口可沿用为正式标签，拖回时窗口先隐藏，再通知卡片恢复任务行。Windows 标签在松手后判定拖回或贴边，几何动画的中间位置不作为用户落点写盘。
 
 ## 错误处理与边界
 

@@ -3,7 +3,7 @@
 
 ## 用途与范围
 
-本目录集中管理所有**实施前方案草案**（对应 `project-development` 的 `development-proposal` 专项）。组织方式吸收 CADCraft `project-notes/proposals` 的规范：**先按状态分目录，再按专项/模块分目录**，每个专项只维护一份主草案，旧版本与废弃方案专门归档。
+本目录集中管理**实施方案草案**（对应 `project-development` 的 `development-proposal` 专项）。方案应在实施前记录；补录已实现方案须注明补录、范围与证据。目录先按状态分、再按专项分，每个专项只维护一份主稿，旧版本与废弃方案另行归档。
 
 - 收录：新功能设计、技术路线对比、范围拆分、实施顺序与验收方式、专项总纲与分册。
 - 不收录：已确认需求基准原件（放 `docs/baseline/`）、已实施后的变更流水（放 `docs/changes/`）、纯排障过程（放 `docs/incidents/`）。
@@ -60,9 +60,10 @@ docs/proposals/
 
 | 状态 | 专项 | 主草案 | 进展与证据 |
 |---|---|---|---|
-| 待验证 | `mvp`（LabelToDo MVP） | [LabelToDo MVP 开发草案 v3](03-待验证/mvp/2026-12-29-MVP开发草案.md) | S1–S4 已实现并经 2026-12-30 缺陷修复复测；V1–V5 中剩余真实中文 IME、系统托盘左键 shell 交互与多屏 DPI 待人工验证，见 [变更记录](../changes/2026-12-30-mvp-defect-fixes.md)；旧稿见 [废弃与旧版](03-待验证/mvp/废弃与旧版/) |
+| 待验证 | `mvp`（LabelToDo MVP） | [LabelToDo MVP 开发草案 v4](03-待验证/mvp/2026-12-29-MVP开发草案.md) | S1–S4 已实现；真实中文输入法、系统托盘左键、多屏 DPI 与记事本点击穿透复测仍待验证，见[变更记录](../changes/2026-12-30-mvp-defect-fixes.md)；旧稿见[废弃与旧版](03-待验证/mvp/废弃与旧版/) |
 | 部分实施 | — | （暂无） | — |
 | 已实施 | `settings`（界面主题与设置面板） | [界面主题与设置面板 v1](04-已实施/settings/2026-12-30-主题与设置面板.md) | 默认淡黄色主题、颜色/调色盘/透明度/置顶设置与持久化已实现并复测，见 [变更记录](../changes/2026-12-30-theme-and-settings-panel.md) |
+| 已实施 | `task-label-motion`（任务拖拽与贴边动画） | [任务拖拽与贴边动画 v1](04-已实施/task-label-motion/2026-12-30-任务拖拽与贴边动画.md) | 事后补录；V9–V11 的 Windows 单屏鼠标路径已验证，见[变更记录](../changes/2026-12-30-row-drag-smoothness.md) |
 
 状态目录与专项导航入口：
 - [`01-待评审/`](01-待评审/README.md)

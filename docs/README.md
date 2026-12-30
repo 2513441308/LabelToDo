@@ -54,7 +54,8 @@
 | 路径 | 说明 |
 |---|---|
 | [`proposals/README.md`](proposals/README.md) | 开发草案总索引（状态 → 专项 → 主稿） |
-| [`proposals/03-待验证/mvp/2026-12-29-MVP开发草案.md`](proposals/03-待验证/mvp/2026-12-29-MVP开发草案.md) | MVP 开发草案 v3（现行主稿，待验证） |
+| [`proposals/03-待验证/mvp/2026-12-29-MVP开发草案.md`](proposals/03-待验证/mvp/2026-12-29-MVP开发草案.md) | MVP 开发草案 v4（现行主稿，待验证） |
+| [任务拖拽与贴边动画专项草案](proposals/04-已实施/task-label-motion/2026-12-30-任务拖拽与贴边动画.md) | 已实施方案补录；V9–V11 与实测证据入口 |
 | [`proposals/03-待验证/mvp/废弃与旧版/`](proposals/03-待验证/mvp/废弃与旧版/README.md) | MVP 旧版草案归档（v1 历史版本） |
 | [`baseline/mvp-requirements.json`](baseline/mvp-requirements.json) | MVP 需求基准原件（已确认要求、决定项、路径边界与验收条件） |
 | [`changes/2026-12-29-init-skeleton.md`](changes/2026-12-29-init-skeleton.md) | 初始化骨架、规范接入、docs 分子目录与 crates 工作区变更记录 |
@@ -66,8 +67,8 @@
 | [`changes/2026-12-30-vite-watch-ignore-target.md`](changes/2026-12-30-vite-watch-ignore-target.md) | 2026-12-30 修复 Vite 监听 `target/` 导致 `pnpm tauri dev` EBUSY 崩溃 |
 | [`changes/2026-12-30-theme-and-settings-panel.md`](changes/2026-12-30-theme-and-settings-panel.md) | 2026-12-30 淡黄色默认主题与设置面板 |
 | [`changes/2026-12-30-logging-and-export.md`](changes/2026-12-30-logging-and-export.md) | 2026-12-30 错误只写日志（7 天轮转）与待办/日志另存为 |
-| [`changes/2026-12-30-task-label-windows.md`](changes/2026-12-30-task-label-windows.md) | 2026-12-30 独立任务吊牌窗口、挂起箭头/动画、颜色与标签样式、主面板贴边最小化 |
-| [`changes/2026-12-30-task-label-exclusive.md`](changes/2026-12-30-task-label-exclusive.md) | 2026-12-30 任务标签与主卡片互斥（拖出/拖回）、移除主卡片贴边隐藏、拖出入场动画 |
+| [`changes/2026-12-30-task-label-windows.md`](changes/2026-12-30-task-label-windows.md) | 历史：独立吊牌初版、样式及当时的主卡片贴边行为 |
+| [`changes/2026-12-30-task-label-exclusive.md`](changes/2026-12-30-task-label-exclusive.md) | 历史：任务互斥、移除主卡片贴边隐藏、旧拖出飞入动画 |
 | [`changes/2026-12-30-row-drag-smoothness.md`](changes/2026-12-30-row-drag-smoothness.md) | 2026-12-30 任务行跟随、标签交接与贴边动画验收 |
 | [`proposals/04-已实施/settings/2026-12-30-主题与设置面板.md`](proposals/04-已实施/settings/2026-12-30-主题与设置面板.md) | 界面主题与设置面板草案 v1（已实施） |
 | [`incidents/2026-12-30-mvp-data-safety-and-window-state.md`](incidents/2026-12-30-mvp-data-safety-and-window-state.md) | 数据保全与窗口交互缺陷的十步排障与根因记录 |
