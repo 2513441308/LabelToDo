@@ -33,3 +33,4 @@
 | [`2026-12-30-task-label-windows.md`](2026-12-30-task-label-windows.md) | 2026-12-30 | 历史：独立吊牌初版、样式及当时的主卡片贴边行为 |
 | [`2026-12-30-task-label-exclusive.md`](2026-12-30-task-label-exclusive.md) | 2026-12-30 | 历史：任务互斥、移除主卡片贴边隐藏、旧拖出飞入动画 |
 | [`2026-12-30-row-drag-smoothness.md`](2026-12-30-row-drag-smoothness.md) | 2026-12-30 | 现行任务行跟随、标签交接与贴边动画；[方案与 V9–V11](../proposals/04-已实施/task-label-motion/2026-12-30-任务拖拽与贴边动画.md) |
+| [`2026-12-30-windows-drag-stability.md`](2026-12-30-windows-drag-stability.md) | 2026-12-30 | 预览取消、温备释放、并发拖动与本地诊断真机复测 |

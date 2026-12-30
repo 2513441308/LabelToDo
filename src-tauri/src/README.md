@@ -11,7 +11,7 @@
 |---|---|
 | `main.rs` | 设置 Windows GUI 子系统属性并调用 `labeltodo_lib::run()` |
 | `lib.rs` | 组装 `tauri::Builder`：先 `logging::init`，再注册 `tauri-plugin-global-shortcut`、加载存储并 `manage(AppState)`、恢复窗口位置尺寸与置顶、强制非穿透、初始化托盘与快捷键；`on_window_event` 处理主窗口与 `label-*` 标签窗口的 `CloseRequested`/`Moved`/`Resized`（标签拖动防抖吸附/拖回主卡片、主卡片 500ms 几何写盘） |
-| `logging.rs` | 按天日志文件 `logs/labeltodo-YYYY-MM-DD.log`（UTC 日期）、保留最近 7 天、`info`/`warn`/`error` 写入与 `export_content()` 拼接日志；界面不再显示启动/保存错误条 |
+| `logging.rs` | 按天日志文件 `logs/labeltodo-YYYY-MM-DD.log`（UTC 毫秒时间戳，启动时清理旧日志、保留最近 7 份）；支持日志导出、拖动生命周期、应用启动/退出请求、Rust panic 与 Windows WebView2 进程异常诊断 |
 | `commands/` | IPC 接口：`load_state`、`save_tasks`、`save_appearance`、`export_tasks_save_as`、`export_logs_save_as`、`log_message`、任务标签拖出/拖回/折叠展开/改色、穿透、置顶、退出等 |
 | `storage/` | `user-data` 路径解析、原子写入、损坏文件备份恢复 |
 | `window/` | 管理跟手预览与正式标签窗口分配、贴边动画、拖回和恢复；另负责穿透、置顶、主窗口几何、托盘和快捷键 |

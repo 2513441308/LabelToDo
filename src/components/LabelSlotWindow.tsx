@@ -9,17 +9,18 @@ import type { LabelView } from "./TaskLabelWindow";
 interface LabelWindowState {
   taskId: string | null;
   view: LabelView | null;
+  previewGeneration: number | null;
 }
 
 export function LabelSlotWindow({ windowLabel }: { windowLabel: string }) {
   const [state, setState] = useState<LabelWindowState | null>(null);
-  const previewId = state?.taskId === null ? state.view?.task.id : undefined;
+  const generation = state?.previewGeneration;
 
   useLayoutEffect(() => {
-    if (previewId) {
-      void invoke("drag_preview_ready", { taskId: previewId }).catch((err) => logError("drag_preview_ready", err));
+    if (generation != null) {
+      void invoke("drag_preview_ready", { generation }).catch((err) => logError("drag_preview_ready", err));
     }
-  }, [previewId]);
+  }, [generation]);
 
   useEffect(() => {
     let cancelled = false;

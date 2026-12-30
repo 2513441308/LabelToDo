@@ -22,3 +22,4 @@
 | 文件 | 日期 | 问题 |
 |---|---|---|
 | [`2026-12-30-mvp-data-safety-and-window-state.md`](2026-12-30-mvp-data-safety-and-window-state.md) | 2026-12-30 | MVP 数据保全、退出保存、穿透编辑与托盘/几何缺陷复查 |
+| [`2026-12-30-windows-drag-stability.md`](2026-12-30-windows-drag-stability.md) | 2026-12-30 | Windows 拖动取消、标签窗口无响应线索与独立复测 |

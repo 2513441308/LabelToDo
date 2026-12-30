@@ -42,19 +42,20 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
 }
 
 fn timestamp_utc() -> (i64, String) {
-    let secs = SystemTime::now()
+    let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
+        .unwrap_or_default();
+    let secs = now.as_secs();
     let (days, date) = day_and_date(secs);
     let rem = secs % 86_400;
     (
         days,
         format!(
-            "{date}T{:02}:{:02}:{:02}Z",
+            "{date}T{:02}:{:02}:{:02}.{:03}Z",
             rem / 3600,
             (rem % 3600) / 60,
-            rem % 60
+            rem % 60,
+            now.subsec_millis(),
         ),
     )
 }
@@ -90,6 +91,77 @@ pub fn warn(module: &str, message: impl AsRef<str>) {
 
 pub fn error(module: &str, message: impl AsRef<str>) {
     write("ERROR", module, message.as_ref());
+}
+
+pub fn label_event(level: &str, event: &str, window: &str, drag: Option<u64>, reason: &str) {
+    let message = format!("pid={} event={event} window={window}", std::process::id());
+    let message = if let Some(drag) = drag {
+        format!("{message} drag={drag}")
+    } else {
+        message
+    };
+    write(level, "labels", &format!("{message} reason={reason}"));
+}
+
+pub fn install_panic_hook() {
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |panic| {
+        let line = panic.location().map_or(0, |location| location.line());
+        error(
+            "app",
+            format!("event=rust_panic pid={} line={line}", std::process::id()),
+        );
+        previous(panic);
+    }));
+}
+
+pub fn watch_webview(window: &tauri::WebviewWindow) {
+    #[cfg(windows)]
+    {
+        use std::time::{Duration, Instant};
+        use webview2_com::{
+            Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PROCESS_FAILED_KIND,
+            ProcessFailedEventHandler,
+        };
+
+        let label = window.label().to_string();
+        let registration = window.with_webview(move |webview| {
+            let mut last = None;
+            let event_label = label.clone();
+            let handler = ProcessFailedEventHandler::create(Box::new(move |_, args| {
+                let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND(-1);
+                if let Some(args) = args {
+                    // SAFETY: WebView2 supplies event args for this callback on its STA.
+                    let _ = unsafe { args.ProcessFailedKind(&mut kind) };
+                }
+                let now = Instant::now();
+                if !matches!(last, Some((previous_kind, when)) if previous_kind == kind.0 && now.duration_since(when) < Duration::from_secs(5)) {
+                    last = Some((kind.0, now));
+                    error("webview", format!("event=process_failed pid={} window={event_label} kind={}", std::process::id(), kind.0));
+                }
+                Ok(())
+            }));
+            // SAFETY: Tauri runs this closure on the controller's STA. The handler is owned
+            // by that WebView and does not keep either the controller or window alive.
+            let mut token = 0;
+            let result = unsafe { webview.controller().CoreWebView2()
+                .and_then(|core| core.add_ProcessFailed(&handler, &mut token)) };
+            if result.is_err() {
+                warn("webview", format!("event=process_monitor_failed window={label} reason=registration"));
+            }
+        });
+        if registration.is_err() {
+            warn(
+                "webview",
+                format!(
+                    "event=process_monitor_failed window={} reason=dispatch",
+                    window.label()
+                ),
+            );
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = window;
 }
 
 fn log_files() -> Vec<PathBuf> {
@@ -134,4 +206,3 @@ pub fn export_content() -> String {
     }
     out
 }
-

@@ -18,7 +18,7 @@ pub async fn load_state(app: AppHandle, state: State<'_, AppState>) -> Result<Lo
         .clone();
     let tasks_writable = state.storage.tasks_writable();
     let tray_available = tray::is_available(&app);
-    labels::sync_label_windows(&app, &tasks);
+    labels::sync_label_windows(&app);
     Ok(LoadState {
         tasks,
         settings,
@@ -60,6 +60,6 @@ pub async fn save_tasks(tasks: Vec<Task>, app: AppHandle, state: State<'_, AppSt
         file.tasks
     };
     let _ = app.emit("tasks-updated", &merged);
-    labels::sync_label_windows(&app, &merged);
+    labels::sync_label_windows(&app);
     Ok(())
 }

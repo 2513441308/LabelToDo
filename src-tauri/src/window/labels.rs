@@ -51,14 +51,14 @@ impl WorkArea {
 #[derive(Clone, Debug)]
 pub struct LabelMoveTracker {
     pub last_move: Instant,
-    pub scheduled: bool,
+    scheduled: Option<Instant>,
     pub suppress_until: Option<Instant>,
     pub animation: Option<Instant>,
 }
 
 impl Default for LabelMoveTracker {
     fn default() -> Self {
-        Self { last_move: Instant::now(), scheduled: false, suppress_until: None, animation: None }
+        Self { last_move: Instant::now(), scheduled: None, suppress_until: None, animation: None }
     }
 }
 
@@ -82,11 +82,12 @@ pub struct LabelView {
     style_name: String,
 }
 
-#[derive(Clone, serde::Serialize)]
+#[derive(Default, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LabelWindowState {
     pub task_id: Option<String>,
     pub view: Option<LabelView>,
+    pub preview_generation: Option<u64>,
 }
 
 fn label_view_with_task(state: &AppState, task: Task, index: usize) -> Option<LabelView> {
@@ -103,8 +104,8 @@ pub fn label_view(state: &AppState, task_id: &str) -> Option<LabelView> {
     label_view_with_task(state, task, index)
 }
 
-pub(super) fn emit_window_state(app: &AppHandle, window_label: &str, task_id: Option<String>, view: Option<LabelView>) {
-    let _ = app.emit_to(window_label, "label-window-state", LabelWindowState { task_id, view });
+pub(super) fn emit_window_state(app: &AppHandle, window_label: &str, state: LabelWindowState) {
+    let _ = app.emit_to(window_label, "label-window-state", &state);
 }
 
 pub(crate) fn build_window(app: &AppHandle, label: &str, preview: bool) -> Result<WebviewWindow, String> {
@@ -134,6 +135,7 @@ pub(crate) fn build_window(app: &AppHandle, label: &str, preview: bool) -> Resul
         builder = builder.additional_browser_args(args);
     }
     let window = builder.build().map_err(|err| format!("创建标签窗口失败：{err}"))?;
+    logging::watch_webview(&window);
     if preview {
         let _ = window.set_ignore_cursor_events(true);
         let _ = window.hide();
@@ -161,18 +163,11 @@ fn release_label_window(app: &AppHandle, window_label: &str) {
         return;
     };
     let _ = window.hide();
-    let state = app.state::<AppState>();
-    if let Ok(mut standby) = state.label_standby.try_lock() {
-        if standby.is_none() {
-            let _ = window.set_ignore_cursor_events(true);
-            let _ = window.set_focusable(false);
-            let _ = window.set_title("LabelToDo 拖拽预览");
-            emit_window_state(app, window_label, None, None);
-            *standby = Some(window_label.to_string());
-            return;
-        }
-    }
-    let _ = window.destroy();
+    let _ = window.set_ignore_cursor_events(true);
+    let _ = window.set_focusable(false);
+    let _ = window.set_title("LabelToDo 拖拽预览");
+    emit_window_state(app, window_label, LabelWindowState::default());
+    super::drag_preview::park(app, window);
 }
 
 fn clamp(value: i32, min: i32, max: i32) -> i32 {
@@ -308,19 +303,7 @@ fn drop_position(app: &AppHandle, task_id: &str, drop: (i32, i32), fallback_inde
     let state = app.state::<AppState>();
     let grab = super::drag_preview::grab_for_task(&state, task_id)
         .unwrap_or((LABEL_WIDTH as i32 / 2, LABEL_HEIGHT as i32 / 2));
-    let occupied: Vec<(i32, i32)> = state
-        .label_assignments
-        .lock()
-        .map(|map| {
-            map.keys()
-                .filter_map(|label| {
-                    app.get_webview_window(label)
-                        .and_then(|window| window.outer_position().ok())
-                        .map(|pos| (pos.x, pos.y))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let occupied = occupied_positions(app, &state);
     let base = place_drop_position(&area, cursor_x, cursor_y, grab);
     let mut candidate = base;
     for _ in 0..24 {
@@ -345,6 +328,15 @@ fn drop_position(app: &AppHandle, task_id: &str, drop: (i32, i32), fallback_inde
         }
     }
     candidate
+}
+
+fn occupied_positions(app: &AppHandle, state: &AppState) -> Vec<(i32, i32)> {
+    // 窗口 getter 在 worker 上同步等待 UI；Moved 回调也需要这把锁。
+    let labels: Vec<_> = state.label_assignments.lock()
+        .map(|map| map.keys().cloned().collect()).unwrap_or_default();
+    labels.into_iter().filter_map(|label| {
+        app.get_webview_window(&label)?.outer_position().ok().map(|pos| (pos.x, pos.y))
+    }).collect()
 }
 
 fn main_contains_point(app: &AppHandle, x: i32, y: i32) -> bool {
@@ -441,20 +433,16 @@ fn main_is_visible(app: &AppHandle) -> bool {
         .unwrap_or(true)
 }
 
-/// 根据任务列表维护标签窗口：优先把空闲槽位/预览窗口直接转为正式标签。
-pub fn sync_label_windows(app: &AppHandle, tasks: &[Task]) {
+/// 在 worker 上对齐最新任务状态；只为缺少窗口的已拖出任务创建窗口。
+pub fn sync_label_windows(app: &AppHandle) {
     let _guard = SYNC_LOCK.lock().unwrap_or_else(|err| err.into_inner());
     let state = app.state::<AppState>();
-    let detached_tasks: Vec<(usize, &Task)> = tasks
-        .iter()
-        .enumerate()
-        .filter(|(_, task)| task.label.detached)
-        .collect();
+    let detached_tasks: Vec<(usize, Task)> = match state.tasks.lock() {
+        Ok(tasks) => tasks.iter().enumerate().filter(|(_, task)| task.label.detached)
+            .map(|(index, task)| (index, task.clone())).collect(),
+        Err(_) => return,
+    };
     let detached_ids: HashSet<&str> = detached_tasks.iter().map(|(_, task)| task.id.as_str()).collect();
-    logging::info(
-        "labels",
-        format!("同步任务标签窗口：{} 个拖出任务", detached_tasks.len()),
-    );
 
     // 1. 释放不再拖出的任务窗口
     let assigned: Vec<(String, String)> = state
@@ -469,23 +457,13 @@ pub fn sync_label_windows(app: &AppHandle, tasks: &[Task]) {
         if let Ok(mut map) = state.label_assignments.lock() {
             map.remove(&window_label);
         }
+        if let Ok(mut moves) = state.label_moves.lock() {
+            moves.remove(&task_id);
+        }
         release_label_window(app, &window_label);
     }
 
-    let visible = main_is_visible(app);
-    let mut occupied: Vec<(i32, i32)> = state
-        .label_assignments
-        .lock()
-        .map(|map| {
-            map.keys()
-                .filter_map(|label| {
-                    app.get_webview_window(label)
-                        .and_then(|window| window.outer_position().ok())
-                        .map(|pos| (pos.x, pos.y))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let mut occupied = None;
 
     for (slot, (global_index, task)) in detached_tasks.iter().enumerate() {
         if let Some(existing) = window_label_for_task(app, &task.id) {
@@ -496,57 +474,49 @@ pub fn sync_label_windows(app: &AppHandle, tasks: &[Task]) {
                 map.remove(&existing);
             }
         }
-        let preview_window = super::drag_preview::preview_window_for_task(&state, &task.id)
-            .filter(|label| app.get_webview_window(label).is_some());
-        let standby = state.label_standby.lock().ok().and_then(|mut slot| {
-            let label = slot.as_ref()?;
-            if preview_window.as_ref() == Some(label) || super::drag_preview::preview_view(&state, label).is_none() {
-                slot.take()
-            } else {
-                None
-            }
-        });
-        let from_preview = preview_window.is_some();
-        let reused = preview_window.or(standby);
-        let window_label = reused.clone().unwrap_or_else(allocate_label_window_label);
-
+        let preview = super::drag_preview::take_preview(&state, &task.id);
         let (mut x, mut y, width, height) = initial_geometry(app, task, *global_index);
         if task.label.position.is_none() && !task.label.collapsed {
-            let pos = free_label_position(app, slot, &occupied);
+            let occupied = occupied.get_or_insert_with(|| occupied_positions(app, &state));
+            let pos = free_label_position(app, slot, occupied);
             x = pos.x;
             y = pos.y;
         }
-        occupied.push((x, y));
-
-        let window = if reused.is_some() {
-            super::drag_preview::take_preview(app, &window_label);
-            app.get_webview_window(&window_label)
+        let reused = preview.as_ref().and_then(|(label, _)| app.get_webview_window(label));
+        let window = if let Some(window) = reused {
+            window
         } else {
-            logging::info("labels", format!("创建标签窗口 {window_label} ({x},{y},{width}x{height})"));
-            match build_window(app, &window_label, false) {
-                Ok(window) => Some(window),
-                Err(err) => {
-                    logging::error("labels", err);
-                    None
+            let label = allocate_label_window_label();
+            match build_window(app, &label, false) {
+                Ok(window) => window,
+                Err(_) => {
+                    logging::label_event("ERROR", "label_create_failed", &label, preview.map(|(_, drag)| drag), "build");
+                    continue;
                 }
             }
         };
-        let Some(window) = window else {
-            continue;
-        };
+        if let Some(occupied) = &mut occupied {
+            occupied.push((x, y));
+        }
+        let window_label = window.label().to_string();
         if let Ok(mut map) = state.label_assignments.lock() {
             map.insert(window_label.clone(), task.id.clone());
         }
         let to = (x, y, width, height);
+        let from_preview = preview.as_ref().is_some_and(|(label, _)| label == &window_label);
         let from = if from_preview && window.is_visible().unwrap_or(false) {
             window.outer_position().ok().zip(window.inner_size().ok())
                 .map(|(pos, size)| (pos.x, pos.y, size.width, size.height))
         } else { None };
         suppress_label_moves(app, &task.id, 40);
-        emit_window_state(app, &window_label, Some(task.id.clone()), label_view_with_task(&state, (*task).clone(), *global_index));
+        emit_window_state(app, &window_label, LabelWindowState {
+            task_id: Some(task.id.clone()), view: label_view_with_task(&state, task.clone(), *global_index),
+            preview_generation: None,
+        });
         let _ = window.set_title("LabelToDo 标签");
         let _ = window.set_ignore_cursor_events(false);
         let _ = window.set_focusable(true);
+        let visible = main_is_visible(app);
 
         if visible {
             if let Some(from) = from {
@@ -585,11 +555,8 @@ pub fn sync_label_windows(app: &AppHandle, tasks: &[Task]) {
             let hidden_window = window.clone();
             let _ = window.run_on_main_thread(move || set_window_rect(&hidden_window, to));
         }
-        logging::info("labels", format!("标签窗口就绪 {window_label} -> {task_id}", task_id = task.id));
-    }
-
-    if detached_tasks.len() < tasks.len() {
-        super::drag_preview::warm_standby(app, &state);
+        logging::label_event("INFO", "label_assigned", &window_label, preview.map(|(_, drag)| drag),
+            if from_preview { "same_window" } else { "created" });
     }
 }
 
@@ -616,7 +583,7 @@ pub fn set_labels_visible(app: &AppHandle, visible: bool) {
 
 pub fn schedule_label_move(app: &AppHandle, task_id: &str) {
     let state = app.state::<AppState>();
-    let spawn = {
+    let scheduled = {
         let Ok(mut map) = state.label_moves.lock() else {
             return;
         };
@@ -631,44 +598,38 @@ pub fn schedule_label_move(app: &AppHandle, task_id: &str) {
             tracker.suppress_until = None;
         }
         tracker.last_move = Instant::now();
-        if tracker.scheduled {
-            false
-        } else {
-            tracker.scheduled = true;
-            true
+        if tracker.scheduled.is_some() {
+            return;
         }
+        tracker.scheduled = Some(tracker.last_move);
+        tracker.last_move
     };
-    if !spawn {
-        return;
-    }
     let app = app.clone();
     let task_id = task_id.to_string();
     std::thread::spawn(move || {
         let mut dragging = false;
         loop {
-            if primary_button_down() {
-                dragging = true;
-                std::thread::sleep(Duration::from_millis(12));
-                continue;
-            }
-            if dragging { break; }
+            let pressed = primary_button_down();
             let remaining = {
                 let state = app.state::<AppState>();
                 let Ok(map) = state.label_moves.lock() else {
                     return;
                 };
-                let Some(tracker) = map.get(&task_id) else {
+                let Some(tracker) = map.get(&task_id).filter(|tracker| tracker.scheduled == Some(scheduled)) else {
                     return;
                 };
                 let elapsed = tracker.last_move.elapsed();
-                if elapsed >= MOVE_DEBOUNCE {
+                if pressed {
+                    dragging = true;
+                    Some(Duration::from_millis(12))
+                } else if dragging || elapsed >= MOVE_DEBOUNCE {
                     None
                 } else {
                     Some(MOVE_DEBOUNCE - elapsed)
                 }
             };
             match remaining {
-                Some(delay) => std::thread::sleep(delay.max(Duration::from_millis(20))),
+                Some(delay) => std::thread::sleep(delay),
                 None => break,
             }
         }
@@ -677,11 +638,12 @@ pub fn schedule_label_move(app: &AppHandle, task_id: &str) {
             let Ok(mut map) = state.label_moves.lock() else {
                 return;
             };
-            if let Some(tracker) = map.get_mut(&task_id) {
-                tracker.scheduled = false;
-                if tracker.animation.is_some() || tracker.suppress_until.is_some_and(|until| until > Instant::now()) {
-                    return;
-                }
+            let Some(tracker) = map.get_mut(&task_id).filter(|tracker| tracker.scheduled == Some(scheduled)) else {
+                return;
+            };
+            tracker.scheduled = None;
+            if tracker.animation.is_some() || tracker.suppress_until.is_some_and(|until| until > Instant::now()) {
+                return;
             }
         }
         finish_label_move(&app, &task_id);
@@ -731,7 +693,7 @@ fn finish_label_move(app: &AppHandle, task_id: &str) {
         return;
     };
     // 序号头不可拖动；系统几何消息不应覆盖已保存的吸附位置。
-    if label.collapsed {
+    if !label.detached || label.collapsed {
         return;
     }
     let current_pos = Position {
@@ -823,18 +785,12 @@ pub fn detach_task(app: &AppHandle, state: &AppState, task_id: &str, drop: (i32,
         label.dock_edge = dock;
         label.collapsed = dock.is_some();
     })?;
-    logging::info(
-        "labels",
-        format!(
-            "任务拖出为桌面标签：{task_id} 位置({},{})",
-            position.x, position.y
-        ),
-    );
     Ok(tasks)
 }
 
-/// 将桌面标签拖回/收回到主卡片：清除标签窗口状态并销毁窗口。
+/// 将桌面标签拖回/收回到主卡片：清除标签状态并释放窗口。
 pub fn attach_task(app: &AppHandle, state: &AppState, task_id: &str) -> Result<Vec<Task>, String> {
+    let _guard = SYNC_LOCK.lock().unwrap_or_else(|err| err.into_inner());
     let tasks = persist_label(state, task_id, |label| {
         label.detached = false;
         label.position = None;
@@ -845,10 +801,13 @@ pub fn attach_task(app: &AppHandle, state: &AppState, task_id: &str) -> Result<V
         if let Ok(mut map) = state.label_assignments.lock() {
             map.remove(&window_label);
         }
+        if let Ok(mut moves) = state.label_moves.lock() {
+            moves.remove(task_id);
+        }
         release_label_window(app, &window_label);
+        logging::label_event("INFO", "label_returned", &window_label, None, "attached");
     }
     let _ = app.emit("tasks-updated", &tasks);
-    logging::info("labels", format!("任务标签已拖回主卡片：{task_id}"));
     Ok(tasks)
 }
 

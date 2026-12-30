@@ -16,7 +16,7 @@ interface TaskListProps {
   onReorder: (activeId: string, overId: string) => void;
   onChangeColor: (id: string, color: string) => void;
   onDetach: (id: string, drop: { x: number; y: number }) => void;
-  onDragPreview: (taskId: string | null, grab?: { x: number; y: number }) => void;
+  onDragPreview: (taskId: string | null, grab?: { x: number; y: number }, cancelled?: boolean) => void;
 }
 
 export function TaskList({
@@ -35,8 +35,6 @@ export function TaskList({
     x: number;
     y: number;
     row: HTMLElement;
-    grab: { x: number; y: number };
-    prepared: boolean;
     outside: boolean;
     previewVisible: boolean;
   } | null>(null);
@@ -69,8 +67,7 @@ export function TaskList({
     const { clientX: x, clientY: y, pointerId } = activatorEvent;
     const rect = row.getBoundingClientRect();
     dragRef.current = {
-      id: String(active.id), x, y, row, prepared: false, outside: false, previewVisible: false,
-      grab: { x: (x - rect.left) / rect.width, y: (y - rect.top) / rect.height },
+      id: String(active.id), x, y, row, outside: false, previewVisible: false,
     };
     try {
       row.setPointerCapture(pointerId);
@@ -78,9 +75,11 @@ export function TaskList({
       // 指针可能在传感器激活前已释放。
       if (!(error instanceof DOMException) || error.name !== "NotFoundError") throw error;
     }
+    // 有效拖动才准备窗口，冷创建与指针到达边缘并行。
+    onDragPreview(String(active.id), { x: (x - rect.left) / rect.width, y: (y - rect.top) / rect.height });
   };
 
-  const handleDragMove = ({ active, delta }: DragMoveEvent) => {
+  const handleDragMove = ({ delta }: DragMoveEvent) => {
     const drag = dragRef.current;
     if (!drag) return;
     const x = drag.x + delta.x;
@@ -89,13 +88,6 @@ export function TaskList({
     if (drag.outside !== outside) {
       drag.outside = outside;
       drag.row.classList.toggle("drag-outside", outside || drag.previewVisible);
-    }
-    // 提前准备一次；跨边界时不重新创建 WebView，也不排队发显隐命令。
-    if (!drag.prepared && (outside ||
-        (delta.x < 0 && x < 72) || (delta.x > 0 && x >= window.innerWidth - 72) ||
-        (delta.y < 0 && y < 56) || (delta.y > 0 && y >= window.innerHeight - 56))) {
-      drag.prepared = true;
-      onDragPreview(String(active.id), drag.grab);
     }
   };
 
@@ -106,8 +98,9 @@ export function TaskList({
   };
 
   const handleDragCancel = (_event: DragCancelEvent) => {
+    const active = dragRef.current !== null;
     clearDrag();
-    onDragPreview(null);
+    if (active) onDragPreview(null, undefined, true);
   };
 
   const handleDragEnd = (event: DragEndEvent) => {

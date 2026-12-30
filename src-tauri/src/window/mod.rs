@@ -39,10 +39,8 @@ pub struct AppState {
     pub label_moves: Mutex<HashMap<String, labels::LabelMoveTracker>>,
     /// 标签窗口标签 -> 任务 ID 映射（复用槽位与动态窗口都通过此表识别）。
     pub label_assignments: Mutex<HashMap<String, String>>,
-    /// 唯一未分配的预览窗口；用作当前预览或下一次拖拽的备用窗口。
-    pub label_standby: Mutex<Option<String>>,
-    /// 当前处于拖拽预览状态的窗口 -> 预览内容。
-    pub label_previews: Mutex<HashMap<String, drag_preview::PreviewState>>,
+    /// 唯一尚未分配的标签窗口，拖动中或短暂闲置。
+    label_preview: Mutex<Option<drag_preview::Slot>>,
 }
 
 pub struct AppData {
@@ -65,8 +63,7 @@ impl AppState {
             exiting: AtomicBool::new(false),
             label_moves: Mutex::new(HashMap::new()),
             label_assignments: Mutex::new(HashMap::new()),
-            label_standby: Mutex::new(None),
-            label_previews: Mutex::new(HashMap::new()),
+            label_preview: Mutex::new(None),
         }
     }
 
@@ -89,6 +86,10 @@ extern "system" {
         height: i32,
         flags: u32,
     ) -> i32;
+    fn GetFocus() -> *mut std::ffi::c_void;
+    fn GetForegroundWindow() -> *mut std::ffi::c_void;
+    fn SetFocus(hwnd: *mut std::ffi::c_void) -> *mut std::ffi::c_void;
+    fn SetForegroundWindow(hwnd: *mut std::ffi::c_void) -> i32;
     fn GetAsyncKeyState(key: i32) -> i16;
     fn GetSystemMetrics(index: i32) -> i32;
 }
@@ -219,7 +220,6 @@ fn animate_window_rect(
                 tracker.suppress_until = Some(Instant::now() + Duration::from_millis(40));
             }
         };
-        drag_preview::warm_standby(&app, &state);
     });
 }
 

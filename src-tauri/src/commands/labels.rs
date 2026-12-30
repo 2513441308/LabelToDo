@@ -10,17 +10,17 @@ pub fn get_label_window_state(
     state: State<'_, AppState>,
 ) -> labels::LabelWindowState {
     let window_label = window.label();
-    let task_id = labels::task_id_for_window(window.app_handle(), window_label);
-    let view = match &task_id {
-        Some(id) => labels::label_view(&state, id),
-        None => drag_preview::preview_view(&state, window_label),
-    };
-    labels::LabelWindowState { task_id, view }
+    if let Some(task_id) = labels::task_id_for_window(window.app_handle(), window_label) {
+        let view = labels::label_view(&state, &task_id);
+        labels::LabelWindowState { task_id: Some(task_id), view, preview_generation: None }
+    } else {
+        drag_preview::preview_state(&state, window_label)
+    }
 }
 
 #[tauri::command]
-pub fn drag_preview_ready(task_id: String, window: WebviewWindow, state: State<'_, AppState>) {
-    drag_preview::mark_ready(&state, window.label(), &task_id);
+pub fn drag_preview_ready(generation: u64, window: WebviewWindow, state: State<'_, AppState>) {
+    drag_preview::mark_ready(&state, window.label(), generation);
 }
 
 #[tauri::command]
@@ -59,8 +59,8 @@ pub async fn detach_task_label(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
-    let tasks = labels::detach_task(&app, &state, &task_id, (x, y))?;
-    labels::sync_label_windows(&app, &tasks);
+    labels::detach_task(&app, &state, &task_id, (x, y))?;
+    labels::sync_label_windows(&app);
     Ok(())
 }
 
@@ -85,7 +85,7 @@ pub async fn show_drag_preview(
 }
 
 #[tauri::command]
-pub async fn hide_drag_preview(app: AppHandle) -> Result<(), String> {
-    drag_preview::hide(&app);
+pub async fn hide_drag_preview(app: AppHandle, cancelled: Option<bool>) -> Result<(), String> {
+    drag_preview::hide(&app, if cancelled == Some(true) { "cancelled" } else { "released" });
     Ok(())
 }

@@ -21,7 +21,8 @@ pub fn run() {
         .setup(|app| {
             let data_dir = storage::resolve_data_dir();
             logging::init(data_dir.join("logs"));
-            logging::info("app", format!("启动 LabelToDo，数据目录：{}", data_dir.display()));
+            logging::install_panic_hook();
+            logging::info("app", format!("start version={} pid={}", env!("CARGO_PKG_VERSION"), std::process::id()));
 
             let (storage, loaded) = storage::Storage::from_env();
             for notice in &loaded.notices {
@@ -35,14 +36,11 @@ pub fn run() {
             window::restore_on_startup(&app_handle);
 
             if let Some(window) = app.get_webview_window("main") {
+                logging::watch_webview(&window);
                 if let Err(e) = window.set_ignore_cursor_events(false) {
                     logging::error("window", format!("启动重置忽略鼠标事件失败：{e}"));
                 }
             }
-            if let Err(e) = window::drag_preview::create_window(&app_handle) {
-                logging::error("labels", e);
-            }
-
             if let Err(e) = window::tray::init_tray(&app_handle) {
                 logging::error("tray", format!("初始化系统托盘失败：{e}；关闭卡片将退出应用，穿透只读暂不可用"));
                 if let Some(window) = app.get_webview_window("main") {

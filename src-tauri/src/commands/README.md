@@ -12,7 +12,7 @@
 | `mod.rs` | `pub mod` 声明 `export`、`labels`、`logging`、`settings`、`tasks`、`window`（`lib.rs` 中按完整路径注册到 `generate_handler!`） |
 | `tasks.rs` | `load_state`（异步；返回含 `tasksWritable`/`trayAvailable` 的 `LoadState`，并同步标签窗口）、`save_tasks`（异步；合并旧任务 `label` 保护后端标签状态、新任务规范颜色并清空拖出/位置状态，先原子落盘成功再更新内存，随后广播 `tasks-updated` 并同步标签窗口） |
 | `settings.rs` | `toggle_always_on_top`、`save_appearance(background_color, opacity, passthrough_opacity, label_style)`（规范化后写盘并广播 `settings-updated`） |
-| `labels.rs` | `show_drag_preview` / `hide_drag_preview` 准备或清理跟随窗口；`get_label_window_state` / `drag_preview_ready` 读取调用窗口的内容或确认已渲染；`detach_task_label` 接收松手时的主卡片客户区物理坐标；`attach_task_label` 收回标签；另提供展开、折叠与改色命令 |
+| `labels.rs` | `show_drag_preview` / `hide_drag_preview` 准备或清理跟随窗口（取消与正常松手分开记录）；`get_label_window_state` 读取调用窗口的内容，`drag_preview_ready` 按预览编号确认已渲染；`detach_task_label` 接收松手时的主卡片客户区物理坐标；`attach_task_label` 收回标签；另提供展开、折叠与改色命令 |
 | `export.rs` | `export_tasks_save_as`（系统保存对话框导出 JSON/Markdown/TXT）、`export_logs_save_as`（日志另存为）；含导出格式单元测试 |
 | `logging.rs` | `log_message(level, target, message)` 供前端调用写入同一日志文件 |
 | `window.rs` | `set_passthrough`、`get_passthrough`、`close_card`、`finish_exit` |
@@ -29,5 +29,5 @@
 - 空白文本、超长文本、重复 ID、非法颜色在命令层返回 `Err`，不写入磁盘；失败原因统一写入日志。
 - 不使用 `unwrap()` 处理用户输入或 `Mutex` 锁；获取锁失败返回中文错误字符串。
 - `toggle_always_on_top`/`save_appearance` 写盘失败时保留运行态设置并写日志，不再发射 `settings-save-error` 或界面错误条。
-- `save_tasks` 写盘失败或 `todos.json` 受保护时返回错误且不更新内存；前端保留未保存修改。删除任务后 `sync_label_windows` 使用 `destroy()` 强制关闭旧标签窗口，不被 `CloseRequested` 拦截。
+- `save_tasks` 写盘失败或 `todos.json` 受保护时返回错误且不更新内存；前端保留未保存修改。删除已拖出的任务会解除窗口分配并立即隐藏；空闲槽满或到期时通过 `destroy()` 释放窗口，不被 `CloseRequested` 拦截。
 - 已移除 `collapse_main_panel`/`expand_main_panel`：主卡片不得隐藏或折叠到屏幕边界。

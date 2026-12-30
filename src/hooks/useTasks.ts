@@ -203,13 +203,13 @@ export function useTasks() {
     [],
   );
 
-  const setDragPreview = useCallback((taskId: string | null, grab?: { x: number; y: number }) => {
+  const setDragPreview = useCallback((taskId: string | null, grab?: { x: number; y: number }, cancelled?: boolean) => {
     dragPreviewChainRef.current = dragPreviewChainRef.current
       .then(async () => {
         if (taskId && grab) {
           await invoke("show_drag_preview", { taskId, grabX: grab.x, grabY: grab.y });
         } else {
-          await invoke("hide_drag_preview");
+          await invoke("hide_drag_preview", { cancelled });
         }
       })
       .catch((err) => logError("drag_preview", err));
