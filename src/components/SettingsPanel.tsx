@@ -22,6 +22,8 @@ interface SettingsPanelProps {
   onCommitAppearance: (patch: AppearancePatch) => void;
   onToggleTop: () => void;
   onReset: () => void;
+  onExportTasks: () => void;
+  onExportLogs: () => void;
   onClose: () => void;
 }
 
@@ -32,6 +34,8 @@ export function SettingsPanel({
   onCommitAppearance,
   onToggleTop,
   onReset,
+  onExportTasks,
+  onExportLogs,
   onClose,
 }: SettingsPanelProps) {
   useEffect(() => {
@@ -132,6 +136,18 @@ export function SettingsPanel({
             <input type="checkbox" checked={alwaysOnTop} onChange={onToggleTop} />
             <span>窗口置顶</span>
           </label>
+
+          <div className="settings-field">
+            <span className="settings-label">数据与日志</span>
+            <div className="settings-export-row">
+              <button type="button" className="settings-reset" onClick={onExportTasks}>
+                待办另存为…
+              </button>
+              <button type="button" className="settings-reset" onClick={onExportLogs}>
+                日志另存为…
+              </button>
+            </div>
+          </div>
 
           <div className="settings-actions">
             <button type="button" className="settings-reset" onClick={onReset}>

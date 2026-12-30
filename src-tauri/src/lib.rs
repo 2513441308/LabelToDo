@@ -100,6 +100,8 @@ pub fn run() {
             commands::settings::toggle_always_on_top,
             commands::settings::save_appearance,
             commands::logging::log_message,
+            commands::export::export_tasks_save_as,
+            commands::export::export_logs_save_as,
             commands::window::set_passthrough,
             commands::window::get_passthrough,
             commands::window::close_card,

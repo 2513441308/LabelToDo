@@ -18,7 +18,7 @@ LabelToDo 本身采用 [Apache License 2.0](LICENSE)。
 
 ## 项目直接使用的开源依赖
 
-- Tauri 2、tauri-plugin-global-shortcut、Serde、serde_json（Rust 依赖，许可证见 `Cargo.lock` 对应 crate）
+- Tauri 2、tauri-plugin-global-shortcut、rfd（MIT，系统文件对话框）、Serde、serde_json（Rust 依赖，许可证见 `Cargo.lock` 对应 crate）
 - React、React DOM、@dnd-kit/*、Vite、TypeScript（前端依赖，许可证见 `pnpm-lock.yaml` 对应包）
 
 若后续复制或引入第三方源码/素材，须在本文件登记来源、许可证与修改说明，并确保与 Apache-2.0 兼容。

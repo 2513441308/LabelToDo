@@ -121,3 +121,17 @@ fn prune_old_logs() {
     }
 }
 
+/// 读取当前保留的全部日志内容（按日期升序拼接），供“日志另存为”使用。
+pub fn export_content() -> String {
+    let mut out = String::new();
+    for path in log_files() {
+        if let Ok(content) = fs::read_to_string(&path) {
+            if !out.is_empty() && !out.ends_with('\n') {
+                out.push('\n');
+            }
+            out.push_str(&content);
+        }
+    }
+    out
+}
+

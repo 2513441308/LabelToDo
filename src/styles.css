@@ -523,6 +523,15 @@ input {
   cursor: pointer;
 }
 
+.settings-export-row {
+  display: flex;
+  gap: 6px;
+}
+
+.settings-export-row .settings-reset {
+  flex: 1;
+}
+
 .settings-actions {
   display: flex;
   justify-content: flex-end;

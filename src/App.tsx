@@ -59,7 +59,7 @@ export default function App() {
     void flushSave();
   });
 
-  const { alwaysOnTop, run: runWindowCommand, saveAppearance } = useWindowSettings();
+  const { alwaysOnTop, run: runWindowCommand, saveAppearance, exportTasks, exportLogs } = useWindowSettings();
 
   useEffect(() => {
     if (passthrough) setSettingsOpen(false);
@@ -229,6 +229,8 @@ export default function App() {
           onCommitAppearance={commitAppearance}
           onToggleTop={() => void runWindowCommand("toggle_always_on_top")}
           onReset={resetAppearance}
+          onExportTasks={() => void exportTasks()}
+          onExportLogs={() => void exportLogs()}
           onClose={() => setSettingsOpen(false)}
         />
       )}
