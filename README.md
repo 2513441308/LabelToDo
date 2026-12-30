@@ -1,119 +1,118 @@
 <!-- readme-type: root -->
-# LabelToDo
+<p align="center">
+  <img src="src-tauri/icons/128x128.png" width="80" height="80" alt="LabelToDo 应用图标">
+</p>
+
+<h1 align="center">LabelToDo</h1>
+
+<p align="center"><strong>把接下来要做的事，贴在桌面上。</strong></p>
+
+<p align="center">
+  <a href="#快速开始"><img src="https://img.shields.io/badge/Windows-10%20%2F%2011-2563eb" alt="支持 Windows 10 和 11"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-475569" alt="Apache-2.0 许可证"></a>
+</p>
+
+<p align="center">
+  <a href="#快速开始">快速开始</a> · <a href="#使用说明">使用说明</a> · <a href="#反馈与贡献">反馈与贡献</a>
+</p>
 
 ## 项目简介
 
-Windows 桌面待办标签工具：把待办贴在桌面上，支持半透明鼠标穿透只读模式——能看清待办，但点击直接落到后面的软件上。
+LabelToDo 是一款 Windows 桌面待办工具。日常任务集中在一张置顶卡片里，想单独提醒自己的任务可以拖成桌面标签。需要操作卡片后面的软件时，切换到半透明穿透模式：待办仍然可见，鼠标点击会落到后面的窗口。
 
-- **技术栈**：Rust + Tauri 2 + React + TypeScript + Vite
-- **主题与设置**：默认淡黄色卡片（`#fff6c8`），可在卡片内设置面板自定义界面颜色、普通/穿透态透明度与 6 种标签样式（经典吊牌/斜角吊牌/票券/丝带牌/折角便签/胶囊牌）
-- **任务标签**：任务行拖出卡片后以吊牌预览跟随，松手才成为独立桌面标签；拖回或点 `↩` 恢复列表行。吊牌贴近屏幕边缘松手后收成编号头，单击从原位置展开。
-- **主面板**：主卡片不提供贴边隐藏/最小化；标题栏 `×` 仅隐藏到系统托盘
-- **日志与导出**：启动损坏、快捷键注册失败、保存失败等错误只写入 `user-data/logs/labeltodo-YYYY-MM-DD.log`（按天轮转，保留最近 7 天），不在界面弹错误条；设置面板提供待办（JSON/Markdown/TXT）与日志另存为
-- **数据存储**：本地 JSON（便携模式，保存在可执行文件所在目录的 `user-data/` 下）
-- **开发规范**：见 `AGENTS.md` 与 `project-development/SKILL.md`
-- **方案草案**：见 `docs/proposals/03-待验证/mvp/2026-12-29-MVP开发草案.md`（总索引与目录规则见 `docs/proposals/README.md`）
+<p align="center">
+  <img src="assets/readme-task-card.png" width="272" alt="LabelToDo 主卡片，显示待办列表和全局快捷键">
+  <img src="assets/readme-desktop-label.png" width="187" alt="从主卡片拖出的独立桌面任务标签">
+</p>
+
+- **任务随手整理**：新建、编辑、勾选、拖动排序；每条任务可单独改色。
+- **标签拖出、贴边、拖回**：标签靠近屏幕边缘松手后收成编号头，点击展开；拖回主卡片即恢复成列表行。
+- **外观可调**：支持置顶、颜色、普通态与穿透态透明度，以及六种吊牌样式。
+- **数据保存在本机**：待办和设置使用本地 JSON 保存，待办可另存为 JSON、Markdown 或 TXT。
 
 ## 快速开始
 
-### 从源码启动程序（开发模式）
+### Windows 运行要求
 
-环境要求：
+- Windows 10 / 11（x64）。
+- 已安装 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。当前安装包配置不会自动安装它。
 
-- Windows 10 / 11（自带或已装 WebView2 Runtime）
-- Rust stable（`x86_64-pc-windows-msvc`）+ Visual Studio Build Tools（MSVC C++）
-- Node.js ≥ 20 与 pnpm
+[GitHub Releases](https://github.com/2513441308/LabelToDo/releases) 暂无预编译安装包。目前可以直接从源码启动，或自行构建 NSIS 安装包和便携版。
 
-步骤：
+### 从源码启动
 
-1. 在仓库根目录安装前端依赖（首次或依赖变更后）：
-   ```bash
-   pnpm install
-   ```
-2. 启动桌面程序：
-   ```bash
-   pnpm tauri dev
-   ```
-   该命令会先启动 Vite 开发服务器（`beforeDevCommand: pnpm dev`），再编译 Rust 壳层并打开 LabelToDo 卡片窗口；首次编译需要几分钟。
-3. **不要只运行 `pnpm dev`**：它只启动前端网页（浏览器访问 `http://localhost:1420`），没有桌面壳层、托盘图标、全局快捷键和本地文件读写。
-4. 启动后窗口是贴在桌面上的无边框卡片，**不占任务栏**；程序图标（蓝底白勾）显示在卡片左上角与系统托盘图标上，exe 与安装包也带有同一图标。Windows 10/11 可能把新托盘图标收进任务栏右下角的 `^` 隐藏图标区，点开后可将 LabelToDo 拖到常显区域。右键托盘图标选“退出 LabelToDo”彻底退出；卡片右上角 `×` 只隐藏到托盘。
-5. 开发模式默认数据写入仓库根 `user-data/`；需要隔离测试时先设置环境变量 `LABELTODO_DATA_DIR=<临时目录>` 再启动。
+除上述运行要求外，需要 Git、Node.js 22.12+（建议使用当前 LTS）、pnpm，以及 [Tauri 的 Windows 开发依赖](https://v2.tauri.app/start/prerequisites/#windows)：Visual Studio Build Tools 的「使用 C++ 的桌面开发」工作负载和 Rust stable（`x86_64-pc-windows-msvc`）。
 
-### 打包与运行
-
-```bash
-pnpm tauri build            # 打包 release exe 与 NSIS 安装包
+```powershell
+git clone https://github.com/2513441308/LabelToDo.git
+cd LabelToDo
+pnpm install --frozen-lockfile
+pnpm tauri dev
 ```
 
-- 可执行文件：`target/release/labeltodo.exe`（单独复制到任意非系统保护目录运行即为便携模式，同目录生成 `user-data/`，程序图标随 exe 一起保留）
-- NSIS 安装包：`target/release/bundle/nsis/LabelToDo_0.1.0_x64-setup.exe`（`currentUser` 安装；请勿把程序放到 `C:\Program Files` 等需要管理员权限写入的目录，安装目录同级生成 `user-data/`）
+`pnpm tauri dev` 会启动 Vite 并编译桌面程序，首次编译需要一些时间。不要用 `pnpm dev` 代替：它只启动前端网页，没有托盘、全局快捷键或本地数据读写。
 
-### 其他检查命令
+### 构建安装包或便携版
 
-```bash
-cargo test --workspace      # 运行领域规则与存储层单元测试
-cargo check --workspace     # Rust 整个 workspace 静态编译检查
-pnpm build                  # 前端类型检查 + Vite 构建
-python -B scripts/check_readmes.py  # 目录 README 与草案归档规范检查
+在安装依赖后，从仓库根目录运行：
+
+```powershell
+pnpm tauri build
 ```
+
+| 产物 | 默认路径 | 使用方式 |
+| --- | --- | --- |
+| NSIS 安装包 | `target/release/bundle/nsis/` 下的 `*-setup.exe` | 双击安装到当前用户可写目录 |
+| 便携版 | `target/release/labeltodo.exe` | 将可执行文件复制到可写目录后直接运行 |
+
+安装版和便携版默认把数据写入可执行文件同目录的 `user-data/`，不要放在 `C:\Program Files` 等需要提权才能写入的位置。开发模式默认使用仓库根目录的 `user-data/`；如需隔离测试，可在启动前设置 `LABELTODO_DATA_DIR` 指向另一个目录。
 
 ## 使用说明
 
-- **新增待办**：在顶部输入框输入内容按 `Enter`（中文输入法候选词确认阶段的回车不会误提交）或点“添加”。新待办先出现在主卡片列表中，自动分配与现有标签不同的颜色。
-- **编辑 / 完成 / 删除 / 排序**：双击文字编辑（`Enter` 提交、`Esc` 取消、失焦自动保存）；勾选左侧方框标记完成；点右侧 `×` 删除（同时关闭对应桌面标签窗口）；按住任务行任意非控件区域（文字、序号牌、`⠿` 手柄）拖动即可排序，拖动过程中使用指针捕获保持跨窗口平滑跟随。主卡片每行左侧的彩色序号牌（带小孔与切角）为“集体标签”，随全局列表顺序动态显示 `1`、`2`…；右侧调色盘可单独修改该任务标签颜色。
-- **拖出 / 拖回任务标签**：按住任务行的文字、序号牌或 `⠿` 手柄拖出主卡片，原任务行隐藏，桌面吊牌预览跟随抓取点。拖回卡片内再松手仍是列表任务；在卡片外松手，预览直接变成可操作的吊牌，附近已有吊牌时让开落点。把桌面吊牌拖回卡片或点 `↩`，窗口先隐藏，任务行才回到列表。
-- **独立任务标签**：按住吊牌拖动，靠近屏幕四边（≤24px，越界也算贴边）松手后吸附减速，收成箭头序号头（上/下竖挂，左/右横挂）；单击序号头从原位置展开。拖出、位置、吸附边、折叠状态和颜色保存在 `todos.json`，重启恢复。
-- **移动 / 缩放**：按住顶部标题栏拖动；鼠标按住卡片右/下/左边缘或右下角调整大小；位置尺寸自动记忆。主卡片不能隐藏或折叠到屏幕边界。
-- **设置与外观**：点标题栏齿轮按钮打开设置面板（`Esc`、关闭按钮或点击遮罩关闭）。可调整界面颜色（6 个预设色块或“自定义颜色”调色盘，深色背景自动切换浅色文字）、普通态背景不透明度（20%–100%）、穿透态背景不透明度（5%–90%）、标签样式（经典吊牌、斜角吊牌、票券、丝带牌、折角便签、胶囊牌）、窗口置顶，或点“恢复默认外观”（淡黄色 `#fff6c8`、普通态 85%、穿透态 30%、经典吊牌）。设置实时生效并保存到 `user-data/settings.json`，重启后保留；标签窗口通过 `settings-updated` 实时同步样式与颜色。
-- **另存为**：设置面板“数据与日志”区提供“待办另存为…”（JSON/Markdown/TXT）与“日志另存为…”，均弹出系统保存对话框，取消不写文件。
-- **半透明穿透只读模式**：
-  - 开启：按 `Ctrl+Alt+G`、点右上角 `👁` 按钮或右键托盘图标选“进入穿透模式”。开启后背景变淡（默认 30% 不透明度）、文字清晰可读，鼠标点击直接落到卡片后面的软件上（只读）。
-  - 退出穿透：再按一次 `Ctrl+Alt+G`、右键托盘选“退出穿透模式”，或在穿透态按 `Ctrl+Alt+N`（自动退出穿透并聚焦新建输入框）。
-  - 每次启动默认处于普通可交互模式（不穿透）。
-- **隐藏与退出**：点右上角 `×` 只是隐藏到系统托盘，不退出进程（系统托盘不可用时则退出程序），任务标签窗口随之隐藏/显示；左键单击托盘图标显示/隐藏，右键托盘图标点“退出 LabelToDo”彻底退出并保存数据。若退出时待办保存失败，卡片不会关闭并保留修改，错误只写入日志，处理后可再次退出。
-- **错误日志**：启动损坏文件备份、全局快捷键注册失败、保存/导出失败等只写 `user-data/logs/labeltodo-YYYY-MM-DD.log`，界面不再显示启动/保存错误条；日志按天生成并自动清理 7 天前文件。
+| 操作 | 方法 |
+| --- | --- |
+| 新建待办 | 在卡片输入内容后按 `Enter`；也可用 `Ctrl+Alt+N` 显示卡片并聚焦输入框 |
+| 编辑、完成、删除 | 双击文字编辑，`Enter` 保存、`Esc` 取消；勾选标记完成，点任务右侧 `×` 删除 |
+| 排序或拖出标签 | 拖动文字、序号牌或手柄；卡片内松手排序，卡片外松手变为独立标签 |
+| 收回标签 | 将标签拖回卡片，或点标签上的 `↩` |
+| 切换穿透只读 | `Ctrl+Alt+G`，或使用标题栏眼睛按钮开启；穿透后可用快捷键或托盘菜单退出 |
+| 隐藏或退出 | 有托盘时，卡片右上角 `×` 仅隐藏；彻底退出请右键托盘图标，选「退出 LabelToDo」 |
+
+卡片不占任务栏。找不到托盘图标时，检查 Windows 通知区域的 `^` 折叠区。窗口可从标题栏拖动、从卡片边缘缩放；外观设置和窗口位置会在重启后恢复。
+
+**备份与排障：**设置面板的「数据与日志」可以导出待办和日志。需要备份全部本地状态时，先退出应用，再复制整个 `user-data/`。保存、导出等错误可在 `user-data/logs/labeltodo-YYYY-MM-DD.log` 查看；分享日志或截图前，请移除私密任务内容和个人路径。
+
+## 反馈与贡献
+
+- **报告问题**：在 [GitHub Issues](https://github.com/2513441308/LabelToDo/issues) 搜索是否已有记录。新问题请注明 Windows 版本、对应的应用版本或提交号、复现步骤、预期结果与实际结果。
+- **建议功能**：说明使用场景和期望操作；涉及交互或数据格式的较大变更，建议先开 Issue 讨论。
+- **提交改动**：Fork 仓库，在分支上完成改动并向 `main` 提交 Pull Request。说明变更目的、验证命令和结果；修改桌面交互时，附上原操作复测结果。
 
 ## 目录结构
 
-每个项目自有目录均有符合类型标准的 `README.md`，可用 `python -B scripts/check_readmes.py` 校验。
-
-```text
-├── Cargo.toml              # Cargo workspace（成员：src-tauri、crates/core）
-├── crates/                 # 纯 Rust 核心库 crate（不依赖 Tauri/WebView）
-│   └── core/               # labeltodo-core：领域模型、校验与纯业务规则
-├── docs/                   # 项目文档（按类型分子文件夹，规则见 docs/README.md）
-│   ├── proposals/          # 开发草案
-│   ├── baseline/           # 需求基准原件
-│   ├── changes/            # 变更记录
-│   ├── incidents/          # 问题/排障记录
-│   └── handoffs/           # 交接单
-├── src/                    # 前端源码（React + TS）
-│   ├── components/         # 卡片、任务项、工具栏等 UI 组件
-│   ├── hooks/              # 状态与后端 IPC 封装
-│   ├── types/              # 与 Rust serde 结构对应的 TS 类型
-│   └── utils/              # 纯函数工具
-├── src-tauri/              # Rust / Tauri 后端
-│   ├── src/
-│   │   ├── commands/       # Tauri IPC 命令（待办 CRUD、导出、标签窗口、日志、设置）
-│   │   ├── storage/        # user-data/ 路径解析、JSON 原子读写与日志目录
-│   │   └── window/         # 任务标签窗口（拖出/拖回、吸附折叠）、穿透、置顶、位置记忆、托盘与快捷键
-│   ├── capabilities/       # 窗口与插件权限声明
-│   └── icons/              # 应用图标（tauri icon 生成）
-├── tests/                  # 按需添加的测试（新增测试文件先确认）
-├── project-development/    # 项目开发规范 Skill（v16）
-└── third_party/            # 只读参考项目浅克隆（不进 Git，根 README 入库）
-```
+| 路径 | 职责 |
+| --- | --- |
+| [`src/`](src/README.md) | React + TypeScript 前端：主卡片、桌面标签和设置界面 |
+| [`src-tauri/`](src-tauri/README.md) | Tauri 2 桌面壳层：窗口、托盘、快捷键与本地存储 |
+| [`crates/core/`](crates/core/README.md) | 不依赖 Tauri / WebView 的 Rust 核心领域类型与规则 |
+| [`docs/`](docs/README.md) | 需求基准、开发草案、变更记录和排障资料 |
+| [`assets/`](assets/README.md) | 项目源图标与本 README 所用界面截图 |
 
 ## 开发规范与文档
 
-- 开发规范 Skill：`project-development/SKILL.md`（接入规则见 `AGENTS.md`，含“先复述确认再开工”与目录 README 规范）。
-- 文档索引与写作约定：`docs/README.md`。
-- [需求基准](docs/baseline/mvp-requirements.json) · [方案草案总索引](docs/proposals/README.md) · [变更记录总索引](docs/changes/README.md)
-- 任务拖拽与贴边动画：[专项草案](docs/proposals/04-已实施/task-label-motion/2026-12-30-任务拖拽与贴边动画.md) · [Windows 实测](docs/changes/2026-12-30-row-drag-smoothness.md)
-- 运行日志：`<数据目录>/logs/labeltodo-YYYY-MM-DD.log`（按天轮转，保留最近 7 天；设置面板可另存为）。
+开发前请阅读 [AGENTS.md](AGENTS.md) 和[项目开发规范](project-development/SKILL.md)。按改动范围运行相应检查：
+
+| 命令 | 用途 |
+| --- | --- |
+| `pnpm build` | TypeScript 类型检查与 Vite 构建 |
+| `cargo check --workspace` | 检查 Rust 工作区能否编译 |
+| `cargo test --workspace` | 运行 Rust 工作区测试 |
+| `python -B scripts/check_readmes.py` | 检查各目录 README 与方案归档结构 |
+
+[需求基准](docs/baseline/mvp-requirements.json) · [方案索引](docs/proposals/README.md) · [变更记录](docs/changes/README.md) · [任务标签动画与 Windows 实测](docs/changes/2026-12-30-row-drag-smoothness.md)
 
 ## 许可证
 
-本项目采用 [Apache License 2.0](LICENSE)（Copyright 2026 2513441308）。
+LabelToDo 使用 **[Apache License 2.0](LICENSE)**（SPDX：`Apache-2.0`）。Copyright 2026 2513441308。
 
-参考项目不纳入本项目代码库，其许可证与引用红线（含 `PaperTodo` 非商业限制）见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+第三方依赖、参考项目及引用边界见[第三方声明](THIRD_PARTY_NOTICES.md)。
