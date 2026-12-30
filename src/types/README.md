@@ -9,7 +9,7 @@
 
 | 文件 | 类型 |
 |---|---|
-| `index.ts` | `Task`（`id`/`text`/`completed`/`createdAt`/`updatedAt`）、`Position`（`x`/`y`）、`Size`（`width`/`height`）、`Shortcuts`（`togglePassthrough`/`newTask`）、`Settings`（`version`/`alwaysOnTop`/`opacity`/`passthroughOpacity`/`position`/`size`/`shortcuts`/`positionSet`）、`LoadStateResult`（`tasks`/`settings`/`startupNotice`/`tasksWritable`/`trayAvailable`） |
+| `index.ts` | `Task`（`id`/`text`/`completed`/`createdAt`/`updatedAt`）、`Position`（`x`/`y`）、`Size`（`width`/`height`）、`Shortcuts`（`togglePassthrough`/`newTask`）、`Settings`（`version`/`alwaysOnTop`/`backgroundColor`/`opacity`/`passthroughOpacity`/`position`/`size`/`shortcuts`/`positionSet`）、`LoadStateResult`（`tasks`/`settings`/`startupNotice`/`tasksWritable`/`trayAvailable`） |
 
 ## 依赖与约定
 

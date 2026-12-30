@@ -5,6 +5,7 @@ interface TitleBarProps {
   alwaysOnTop: boolean;
   trayAvailable: boolean;
   taskCount: number;
+  onOpenSettings: () => void;
   onToggleTop: () => void;
   onTogglePassthrough: () => void;
   onClose: () => void;
@@ -15,6 +16,7 @@ export function TitleBar({
   alwaysOnTop,
   trayAvailable,
   taskCount,
+  onOpenSettings,
   onToggleTop,
   onTogglePassthrough,
   onClose,
@@ -31,6 +33,15 @@ export function TitleBar({
       </div>
       {!passthrough && (
         <div className="titlebar-actions">
+          <button
+            type="button"
+            className="icon-btn"
+            title="设置"
+            aria-label="打开设置"
+            onClick={onOpenSettings}
+          >
+            ⚙
+          </button>
           <button
             type="button"
             className={`icon-btn${alwaysOnTop ? " active" : ""}`}

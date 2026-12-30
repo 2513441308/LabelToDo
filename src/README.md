@@ -11,9 +11,9 @@ LabelToDo 的 Web 前端入口目录（React 19 + TypeScript + Vite），运行�
 |---|---|
 | `main.tsx` | React 挂载入口（`StrictMode`），引入全局样式 |
 | `vite-env.d.ts` | Vite 客户端类型引用（支持导入 PNG 等静态资源） |
-| `App.tsx` | 根组件：组装 `useTasks` / `usePassthrough` / `useWindowSettings`，渲染标题栏、新建输入框、错误/启动提示条、任务列表、状态栏与无边框缩放把手 |
-| `styles.css` | 透明基线、普通态卡片、穿透只读态（半透明背景+高对比文字阴影）及缩放把手样式 |
-| `components/` | `TitleBar.tsx`、`TaskList.tsx`、`TaskItem.tsx` |
+| `App.tsx` | 根组件：组装 `useTasks` / `usePassthrough` / `useWindowSettings`，渲染标题栏、新建输入框、错误/启动提示条、任务列表、状态栏、无边框缩放把手与设置面板；按背景颜色/透明度生成卡片样式与浅色/深色文字主题 |
+| `styles.css` | 透明基线、CSS 变量主题（默认淡黄色浅色主题与深色主题）、穿透只读样式、设置面板及缩放把手样式 |
+| `components/` | `TitleBar.tsx`、`SettingsPanel.tsx`、`TaskList.tsx`、`TaskItem.tsx` |
 | `hooks/` | `useTasks.ts`、`usePassthrough.ts`、`useWindowSettings.ts` |
 | `types/` | `index.ts`：与 Rust `labeltodo-core` serde 结构对齐的 TypeScript 类型 |
 | `utils/` | `index.ts`：任务文本校验、客户端 UUID、按 ID 重排等纯函数 |

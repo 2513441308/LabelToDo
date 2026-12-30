@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 /// 数据文件格式版本号（`todos.json` 与 `settings.json`）。
 pub const FILE_VERSION: u32 = 1;
 
+/// 普通态卡片默认背景颜色（淡黄色）。
+pub const DEFAULT_BACKGROUND_COLOR: &str = "#fff6c8";
 /// 普通态卡片默认背景不透明度。
 pub const DEFAULT_OPACITY: f32 = 0.85;
 /// 穿透只读态默认背景不透明度。
@@ -27,6 +29,10 @@ fn default_version() -> u32 {
 
 fn default_always_on_top() -> bool {
     true
+}
+
+fn default_background_color() -> String {
+    DEFAULT_BACKGROUND_COLOR.to_string()
 }
 
 fn default_opacity() -> f32 {
@@ -113,6 +119,8 @@ pub struct Settings {
     pub version: u32,
     #[serde(default = "default_always_on_top")]
     pub always_on_top: bool,
+    #[serde(default = "default_background_color")]
+    pub background_color: String,
     #[serde(default = "default_opacity")]
     pub opacity: f32,
     #[serde(default = "default_passthrough_opacity")]
@@ -133,6 +141,7 @@ impl Default for Settings {
         Self {
             version: FILE_VERSION,
             always_on_top: default_always_on_top(),
+            background_color: default_background_color(),
             opacity: default_opacity(),
             passthrough_opacity: default_passthrough_opacity(),
             position: default_position(),

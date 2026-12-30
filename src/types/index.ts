@@ -24,6 +24,7 @@ export interface Shortcuts {
 export interface Settings {
   version: number;
   alwaysOnTop: boolean;
+  backgroundColor: string;
   opacity: number;
   passthroughOpacity: number;
   position: Position;

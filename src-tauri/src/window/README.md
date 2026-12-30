@@ -11,7 +11,7 @@
 |---|---|
 | `mod.rs` | `AppState`（`storage`、`tasks: Mutex<Vec<Task>>`、`inner: Mutex<AppData>`、`tray`、`exiting`）、`AppData`（`settings`、`geometry_deadline`、`passthrough`、`startup_notice`）、`TrayControls`、`restore_on_startup` |
 | `passthrough.rs` | `set_passthrough`、`toggle_passthrough`、`update_tray_label` 与事件常量 `EVENT_PASSTHROUGH_CHANGED` |
-| `position.rs` | `restore_position`（含多屏可见性检测 `is_rect_visible_on_any_monitor` 与居中回退）、`schedule_geometry_save`（单个 500ms 防抖任务，锁内写当前完整设置）、`flush_geometry`、`save_settings`（写盘并 emit `settings-save-error`） |
+| `position.rs` | `restore_position`（含多屏可见性检测 `is_rect_visible_on_any_monitor` 与居中回退）、`schedule_geometry_save`（单个 500ms 防抖任务，锁内写当前完整设置）、`flush_geometry`、`save_settings`（`pub(crate)`，写盘并 emit `settings-save-error`，供窗口与外观命令复用） |
 | `tray.rs` | `init_tray`、`is_available`、`toggle_window_visibility`、`toggle_always_on_top`（置顶统一入口）、`hide_or_exit`、`finish_exit`、菜单/事件常量（`MENU_*`、`EXIT_REQUESTED`、`ALWAYS_ON_TOP_CHANGED`） |
 | `shortcuts.rs` | `register_shortcuts`、`parse_shortcut`、`handle_shortcut`（区分 `ShortcutEvent.state == Pressed`）与 `request_new_task` |
 

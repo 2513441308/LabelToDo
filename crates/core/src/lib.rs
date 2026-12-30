@@ -8,7 +8,7 @@ pub mod model;
 pub mod rules;
 
 pub use model::{
-    LoadState, Position, Settings, Shortcuts, Size, Task, TasksFile, FILE_VERSION,
-    DEFAULT_HEIGHT, DEFAULT_WIDTH, MIN_HEIGHT, MIN_WIDTH,
+    LoadState, Position, Settings, Shortcuts, Size, Task, TasksFile, DEFAULT_BACKGROUND_COLOR,
+    FILE_VERSION, DEFAULT_HEIGHT, DEFAULT_WIDTH, MIN_HEIGHT, MIN_WIDTH,
 };
 pub use rules::{new_task, normalize_tasks, reorder_tasks, sanitize_settings, validate_tasks};

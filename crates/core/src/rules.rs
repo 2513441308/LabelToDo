@@ -3,8 +3,8 @@
 use std::collections::HashSet;
 
 use crate::model::{
-    Settings, Task, DEFAULT_HEIGHT, DEFAULT_NEW_TASK_SHORTCUT, DEFAULT_TOGGLE_PASSTHROUGH_SHORTCUT,
-    DEFAULT_WIDTH, FILE_VERSION, MIN_HEIGHT, MIN_WIDTH,
+    Settings, Task, DEFAULT_BACKGROUND_COLOR, DEFAULT_HEIGHT, DEFAULT_NEW_TASK_SHORTCUT,
+    DEFAULT_TOGGLE_PASSTHROUGH_SHORTCUT, DEFAULT_WIDTH, FILE_VERSION, MIN_HEIGHT, MIN_WIDTH,
 };
 
 /// 待办文本最大字符数（按 Unicode 标量值计数）。
@@ -74,9 +74,23 @@ pub fn reorder_tasks(tasks: &mut Vec<Task>, from: usize, to: usize) -> Result<()
     Ok(())
 }
 
-/// 规范化设置值：夹紧不透明度、最小尺寸，补齐空白快捷键默认值。
+/// 规范化 `#rrggbb` 颜色；非法输入回退到默认淡黄色。
+pub fn normalize_color(input: &str) -> String {
+    let trimmed = input.trim();
+    if trimmed.len() == 7
+        && trimmed.starts_with('#')
+        && trimmed[1..].bytes().all(|b| b.is_ascii_hexdigit())
+    {
+        trimmed.to_ascii_lowercase()
+    } else {
+        DEFAULT_BACKGROUND_COLOR.to_string()
+    }
+}
+
+/// 规范化设置值：夹紧不透明度、最小尺寸，补齐空白快捷键与无效颜色默认值。
 pub fn sanitize_settings(mut settings: Settings) -> Settings {
     settings.version = FILE_VERSION;
+    settings.background_color = normalize_color(&settings.background_color);
     settings.opacity = settings.opacity.clamp(0.2, 1.0);
     settings.passthrough_opacity = settings.passthrough_opacity.clamp(0.05, 0.9);
     settings.size.width = settings.size.width.clamp(MIN_WIDTH, 4000);
@@ -164,6 +178,7 @@ mod tests {
     fn settings_defaults_are_valid_and_sane() {
         let s = Settings::default();
         assert!(s.always_on_top);
+        assert_eq!(s.background_color, "#fff6c8");
         assert_eq!(s.opacity, 0.85);
         assert_eq!(s.passthrough_opacity, 0.30);
         assert_eq!(s.size.width, DEFAULT_WIDTH);
@@ -172,6 +187,7 @@ mod tests {
         assert!(!s.position_set);
 
         let bad = Settings {
+            background_color: "not-a-color".to_string(),
             opacity: 9.0,
             passthrough_opacity: -1.0,
             size: crate::model::Size { width: 10, height: 10 },
@@ -183,11 +199,14 @@ mod tests {
             ..Default::default()
         };
         let clean = sanitize_settings(bad);
+        assert_eq!(clean.background_color, "#fff6c8");
         assert_eq!(clean.opacity, 1.0);
         assert_eq!(clean.passthrough_opacity, 0.05);
         assert_eq!(clean.size.width, MIN_WIDTH);
         assert_eq!(clean.size.height, MIN_HEIGHT);
         assert_eq!(clean.shortcuts.toggle_passthrough, "Ctrl+Alt+G");
         assert_eq!(clean.position, Position { x: 1, y: 2 });
+        assert_eq!(normalize_color(" #A1B2C3 "), "#a1b2c3");
+        assert_eq!(normalize_color("#12345"), "#fff6c8");
     }
 }

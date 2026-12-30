@@ -28,3 +28,4 @@
 | [`2026-12-30-mvp-defect-fixes.md`](2026-12-30-mvp-defect-fixes.md) | 2026-12-30 | 存储恢复保护、退出确认、穿透编辑保留、托盘/几何一致性修复与复测证据 |
 | [`2026-12-30-source-start-guide-and-titlebar-icon.md`](2026-12-30-source-start-guide-and-titlebar-icon.md) | 2026-12-30 | README 源码启动步骤、卡片标题栏应用图标与发布版复验 |
 | [`2026-12-30-vite-watch-ignore-target.md`](2026-12-30-vite-watch-ignore-target.md) | 2026-12-30 | 修复 `pnpm tauri dev` 因 Vite 监听被占用 DLL 报 EBUSY 退出 |
+| [`2026-12-30-theme-and-settings-panel.md`](2026-12-30-theme-and-settings-panel.md) | 2026-12-30 | 淡黄色默认主题、设置面板（颜色/调色盘/透明度/置顶/恢复默认）与持久化 |

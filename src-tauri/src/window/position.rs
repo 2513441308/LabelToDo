@@ -144,8 +144,8 @@ pub fn flush_geometry(app: &AppHandle) {
     };
 }
 
-pub(super) fn save_settings(app: &AppHandle, state: &AppState, settings: &Settings) -> Result<(), String> {
-    let saved = state.storage.save_settings(settings).map_err(|e| format!("保存窗口设置失败：{e}"));
+pub(crate) fn save_settings(app: &AppHandle, state: &AppState, settings: &Settings) -> Result<(), String> {
+    let saved = state.storage.save_settings(settings).map_err(|e| format!("保存设置失败：{e}"));
     let _ = app.emit_to("main", "settings-save-error", saved.as_ref().err());
     saved
 }

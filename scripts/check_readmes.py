@@ -49,6 +49,7 @@ EXPECTED_TYPES = {
     "docs/proposals/03-待验证/mvp": "docs",
     "docs/proposals/03-待验证/mvp/废弃与旧版": "docs",
     "docs/proposals/04-已实施": "docs",
+    "docs/proposals/04-已实施/settings": "docs",
     "scripts": "asset-config",
     "src": "frontend-dir",
     "src/components": "frontend-dir",

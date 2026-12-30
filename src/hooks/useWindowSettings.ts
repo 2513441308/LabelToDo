@@ -26,5 +26,17 @@ export function useWindowSettings() {
     }
   }, []);
 
-  return { alwaysOnTop, run, error: actionError || settingsError };
+  const saveAppearance = useCallback(
+    async (appearance: { backgroundColor: string; opacity: number; passthroughOpacity: number }) => {
+      try {
+        await invoke("save_appearance", appearance);
+        setActionError(null);
+      } catch (err) {
+        setActionError(String(err));
+      }
+    },
+    [],
+  );
+
+  return { alwaysOnTop, run, saveAppearance, error: actionError || settingsError };
 }

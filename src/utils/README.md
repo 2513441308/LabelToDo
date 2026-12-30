@@ -9,7 +9,7 @@
 
 | 文件 | 导出函数 |
 |---|---|
-| `index.ts` | `MAX_TEXT_LENGTH`（2000）、`normalizeTaskText`（去空白并校验长度）、`createClientId`（优先 `crypto.randomUUID`）、`buildTask`（构造新 `Task`）、`reorderByIds`（按两个任务 ID 重排数组，未找到 ID 返回原数组） |
+| `index.ts` | `MAX_TEXT_LENGTH`（2000）、`DEFAULT_BACKGROUND_COLOR`（`#fff6c8`）、`DEFAULT_OPACITY`、`DEFAULT_PASSTHROUGH_OPACITY`、`normalizeHexColor`（校验/规范化颜色）、`hexToRgba`、`themeForColor`（按背景亮度选择浅/深文字主题）、`normalizeTaskText`（去空白并校验长度）、`createClientId`（优先 `crypto.randomUUID`）、`buildTask`（构造新 `Task`）、`reorderByIds`（按两个任务 ID 重排数组，未找到 ID 返回原数组） |
 
 ## 依赖与约定
 

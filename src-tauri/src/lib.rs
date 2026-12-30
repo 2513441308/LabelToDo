@@ -109,6 +109,7 @@ pub fn run() {
             commands::tasks::load_state,
             commands::tasks::save_tasks,
             commands::settings::toggle_always_on_top,
+            commands::settings::save_appearance,
             commands::window::set_passthrough,
             commands::window::get_passthrough,
             commands::window::close_card,

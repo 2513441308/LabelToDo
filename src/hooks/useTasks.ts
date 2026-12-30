@@ -154,9 +154,14 @@ export function useTasks() {
     [commitTasks],
   );
 
+  const applySettings = useCallback((next: Settings) => {
+    setSettings(next);
+  }, []);
+
   return {
     tasks,
     settings,
+    applySettings,
     startupNotice,
     dismissStartupNotice: () => setStartupNotice(null),
     saveError,
