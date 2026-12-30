@@ -10,7 +10,7 @@
 | 路径 | 说明 |
 |---|---|
 | `lib.rs` | crate 根入口，导出 `model` / `rules` 模块及常用类型与函数 |
-| `model.rs` | `Task`、`Settings`、`Position`、`Size`、`Shortcuts`、`TasksFile`、`LoadState` 与常量默认值 |
+| `model.rs` | `Task`、`Settings`、`Position`、`Size`、`Shortcuts`、`TasksFile`、`LoadState`（含 `tasksWritable`、`trayAvailable`）与常量默认值 |
 | `rules.rs` | 文本/任务/设置校验与纯函数规则，含 `#[cfg(test)]` 单元测试（6 个用例） |
 
 ## 接口与数据流

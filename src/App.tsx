@@ -9,6 +9,10 @@ import { TaskList } from "./components/TaskList";
 
 type Direction = "East" | "North" | "NorthEast" | "NorthWest" | "South" | "SouthEast" | "SouthWest" | "West";
 
+function finishActiveInput() {
+  if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+}
+
 const RESIZE_HANDLES: Array<{ dir: Direction; cls: string }> = [
   { dir: "East", cls: "resize-e" },
   { dir: "South", cls: "resize-s" },
@@ -20,7 +24,8 @@ export default function App() {
   const {
     tasks,
     settings,
-    applySettings,
+    canEdit,
+    trayAvailable,
     startupNotice,
     dismissStartupNotice,
     saveError,
@@ -30,6 +35,7 @@ export default function App() {
     removeTask,
     reorderTasks,
     flushSave,
+    finishExit,
   } = useTasks();
 
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -37,11 +43,21 @@ export default function App() {
   const [draft, setDraft] = useState("");
 
   const { passthrough, togglePassthrough, error: passthroughError } = usePassthrough(() => {
+    finishActiveInput();
     void flushSave();
-    inputRef.current?.blur();
   });
 
-  const { toggleAlwaysOnTop, hideToTray } = useWindowSettings(settings, applySettings);
+  const { alwaysOnTop, run: runWindowCommand, error: windowError } = useWindowSettings();
+
+  useEffect(() => {
+    const subscription = listen("exit-requested", () => {
+      finishActiveInput();
+      void finishExit();
+    });
+    return () => {
+      void subscription.then((stop) => stop());
+    };
+  }, [finishExit]);
 
   // Ctrl+Alt+N（含穿透态自动退出穿透后聚焦输入框）由后端 emit 触发
   useEffect(() => {
@@ -61,10 +77,8 @@ export default function App() {
   }, [addTask, draft]);
 
   const handleNewKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing || composingRef.current || e.keyCode === 229) return;
     if (e.key === "Enter") {
-      if (e.nativeEvent.isComposing || composingRef.current || e.keyCode === 229) {
-        return;
-      }
       e.preventDefault();
       submitNew();
     } else if (e.key === "Escape") {
@@ -79,12 +93,13 @@ export default function App() {
     void getCurrentWindow().startResizeDragging(dir).catch(() => undefined);
   };
 
-  const handleHide = () => {
-    void flushSave();
-    void hideToTray();
+  const handleClose = () => {
+    finishActiveInput();
+    if (trayAvailable) void flushSave();
+    void runWindowCommand("close_card");
   };
 
-  const banner = saveError || passthroughError || startupNotice;
+  const banner = saveError || passthroughError || windowError || startupNotice;
 
   return (
     <main
@@ -97,11 +112,12 @@ export default function App() {
     >
       <TitleBar
         passthrough={passthrough}
-        alwaysOnTop={settings?.alwaysOnTop ?? true}
+        alwaysOnTop={alwaysOnTop ?? settings?.alwaysOnTop ?? true}
+        trayAvailable={trayAvailable}
         taskCount={tasks.length}
-        onToggleTop={() => void toggleAlwaysOnTop()}
+        onToggleTop={() => void runWindowCommand("toggle_always_on_top")}
         onTogglePassthrough={() => void togglePassthrough()}
-        onHide={handleHide}
+        onClose={handleClose}
       />
 
       {!passthrough && (
@@ -112,6 +128,7 @@ export default function App() {
             placeholder="接下来要做什么？回车添加"
             value={draft}
             maxLength={2000}
+            disabled={!canEdit}
             onChange={(e) => setDraft(e.target.value)}
             onCompositionStart={() => {
               composingRef.current = true;
@@ -123,7 +140,7 @@ export default function App() {
             }}
             onKeyDown={handleNewKeyDown}
           />
-          <button type="button" className="add-btn" disabled={!draft.trim()} onClick={submitNew}>
+          <button type="button" className="add-btn" disabled={!canEdit || !draft.trim()} onClick={submitNew}>
             添加
           </button>
         </div>
@@ -132,7 +149,7 @@ export default function App() {
       {banner && (
         <div className="notice-bar" role="status">
           <span className="notice-text">{banner}</span>
-          {startupNotice && (
+          {banner === startupNotice && (
             <button type="button" className="notice-close" onClick={dismissStartupNotice}>
               ×
             </button>
@@ -143,7 +160,7 @@ export default function App() {
       <div className="list-container">
         <TaskList
           tasks={tasks}
-          passthrough={passthrough}
+          passthrough={passthrough || !canEdit}
           onToggle={toggleTask}
           onSaveText={updateTaskText}
           onRemove={removeTask}

@@ -1,15 +1,16 @@
 //! 系统托盘：菜单、左键显隐窗口与退出流程。
 
 use std::sync::atomic::Ordering;
-use std::time::Duration;
 
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager};
 
-use super::passthrough;
-use super::position;
-use super::AppState;
+use super::{passthrough, position, AppState};
+
+const TRAY_ID: &str = "main-tray";
+pub const EXIT_REQUESTED: &str = "exit-requested";
+pub const ALWAYS_ON_TOP_CHANGED: &str = "always-on-top-changed";
 
 pub const MENU_TOGGLE_VISIBLE: &str = "tray-toggle-visible";
 pub const MENU_TOGGLE_PASSTHROUGH: &str = "tray-toggle-passthrough";
@@ -32,14 +33,7 @@ pub fn init_tray(app: &AppHandle) -> tauri::Result<()> {
 
     let menu = Menu::with_items(app, &[&toggle_visible, &toggle_passthrough, &toggle_top, &separator, &quit])?;
 
-    if let Ok(mut guard) = state.tray.lock() {
-        *guard = Some(super::TrayControls {
-            passthrough_item: toggle_passthrough.clone(),
-            always_on_top_item: toggle_top.clone(),
-        });
-    }
-
-    let mut builder = TrayIconBuilder::with_id("main-tray")
+    let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip("LabelToDo（Ctrl+Alt+G 切换穿透）")
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -59,8 +53,18 @@ pub fn init_tray(app: &AppHandle) -> tauri::Result<()> {
     if let Some(icon) = app.default_window_icon().cloned() {
         builder = builder.icon(icon);
     }
-    let _tray = builder.build(app)?;
+    builder.build(app)?;
+    if let Ok(mut guard) = state.tray.lock() {
+        *guard = Some(super::TrayControls {
+            passthrough_item: toggle_passthrough,
+            always_on_top_item: toggle_top,
+        });
+    }
     Ok(())
+}
+
+pub fn is_available(app: &AppHandle) -> bool {
+    app.tray_by_id(TRAY_ID).is_some()
 }
 
 fn handle_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent) {
@@ -68,7 +72,11 @@ fn handle_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent) {
     match id.as_str() {
         MENU_TOGGLE_VISIBLE => toggle_window_visibility(app),
         MENU_TOGGLE_PASSTHROUGH => toggle_passthrough_from_tray(app),
-        MENU_TOGGLE_TOP => toggle_top_from_tray(app),
+        MENU_TOGGLE_TOP => {
+            if let Err(e) = toggle_always_on_top(app) {
+                eprintln!("tray pin failed: {e}");
+            }
+        }
         MENU_QUIT => request_exit(app),
         _ => {}
     }
@@ -79,8 +87,7 @@ pub fn toggle_window_visibility(app: &AppHandle) {
         return;
     };
     let visible = window.is_visible().unwrap_or(false);
-    let focused = window.is_focused().unwrap_or(false);
-    if visible && focused {
+    if visible {
         let _ = window.hide();
     } else {
         let _ = window.show();
@@ -95,71 +102,54 @@ fn toggle_passthrough_from_tray(app: &AppHandle) {
     }
 }
 
-fn toggle_top_from_tray(app: &AppHandle) {
+pub fn toggle_always_on_top(app: &AppHandle) -> Result<(), String> {
     let state = app.state::<AppState>();
-    let current = state
-        .inner
-        .lock()
-        .map(|g| g.settings.always_on_top)
-        .unwrap_or(true);
-    let enabled = !current;
-    let Some(window) = app.get_webview_window("main") else {
-        return;
+    let window = app.get_webview_window("main").ok_or("主窗口不存在")?;
+    let enabled = !state.inner.lock().map_err(|_| "读取置顶状态失败")?.settings.always_on_top;
+    window.set_always_on_top(enabled).map_err(|e| format!("切换窗口置顶失败：{e}"))?;
+    let saved = {
+        let mut data = state.inner.lock().map_err(|_| "更新设置状态失败")?;
+        data.settings.always_on_top = enabled;
+        position::save_settings(app, &state, &data.settings)
     };
-    if let Err(e) = window.set_always_on_top(enabled) {
-        eprintln!("tray set_always_on_top failed: {e}");
-        return;
-    }
-    let snapshot = {
-        let Ok(mut guard) = state.inner.lock() else {
-            return;
-        };
-        guard.settings.always_on_top = enabled;
-        guard.settings.clone()
-    };
-    if let Err(e) = state.storage.save_settings(&snapshot) {
-        eprintln!("tray save settings failed: {e}");
-    }
     if let Ok(guard) = state.tray.lock() {
         if let Some(tray) = guard.as_ref() {
             let _ = tray.always_on_top_item.set_checked(enabled);
         }
-    };
+    }
+    let _ = app.emit_to("main", ALWAYS_ON_TOP_CHANGED, enabled);
+    saved
 }
 
-/// 托盘“退出”：先 flush 待保存数据，再真正退出进程。
-pub fn request_exit(app: &AppHandle) {
-    let state = app.state::<AppState>();
-    state.exiting.store(true, Ordering::SeqCst);
-
-    // 通知前端立即同步保存尚未落盘的防抖任务
-    let _ = app.emit_to("main", "flush-before-exit", ());
-    // 立即写入当前窗口几何
-    if let Some(window) = app.get_webview_window("main") {
-        if let (Ok(pos), Ok(size)) = (window.outer_position(), window.inner_size()) {
-            let snapshot = {
-                let Ok(mut guard) = state.inner.lock() else {
-                    return;
-                };
-                guard.settings.position = labeltodo_core::model::Position { x: pos.x, y: pos.y };
-                guard.settings.size = labeltodo_core::model::Size {
-                    width: size.width,
-                    height: size.height,
-                };
-                guard.settings.position_set = true;
-                guard.settings.clone()
-            };
-            if let Err(e) = state.storage.save_settings(&snapshot) {
-                eprintln!("exit flush settings failed: {e}");
-            }
-        }
+pub fn hide_or_exit(app: &AppHandle) -> Result<(), String> {
+    if is_available(app) {
+        let window = app.get_webview_window("main").ok_or("主窗口不存在")?;
+        window.hide().map_err(|e| format!("隐藏卡片失败：{e}"))
+    } else {
+        request_exit(app);
+        Ok(())
     }
+}
 
+fn request_exit(app: &AppHandle) {
+    if let Err(e) = app.emit_to("main", EXIT_REQUESTED, ()) {
+        eprintln!("request exit failed: {e}");
+    }
+}
+
+pub fn finish_exit(app: &AppHandle, saved: bool) {
+    let state = app.state::<AppState>();
+    if !saved {
+        if let Err(e) = passthrough::set_passthrough(app, &state, false) {
+            eprintln!("restore editable window after save failure: {e}");
+        }
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+        return;
+    }
+    state.exiting.store(true, Ordering::SeqCst);
     position::flush_geometry(app);
-    let handle = app.clone();
-    std::thread::spawn(move || {
-        // 给前端 350ms 响应 flush-before-exit 并完成 save_tasks
-        std::thread::sleep(Duration::from_millis(350));
-        handle.exit(0);
-    });
+    app.exit(0);
 }

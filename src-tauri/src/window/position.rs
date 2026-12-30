@@ -1,10 +1,9 @@
 //! 窗口位置/尺寸恢复、多屏可见性校验与防抖保存。
 
-use std::sync::atomic::Ordering;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use labeltodo_core::model::{Position, Size};
-use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize};
+use labeltodo_core::model::{Position, Settings, Size};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize};
 
 use super::AppState;
 
@@ -84,69 +83,69 @@ fn is_rect_visible_on_any_monitor(app: &AppHandle, pos: Position, width: u32, he
     false
 }
 
-/// 窗口移动/缩放防抖保存：每次事件递增代数，500ms 后仅最后的代数写盘。
+/// 移动/缩放共享一个防抖任务；只在持有设置锁时写入最新状态。
 pub fn schedule_geometry_save(app: AppHandle, position: Position, size: Size) {
     let state = app.state::<AppState>();
-    let generation = {
-        let Ok(mut g) = state.geometry_generation.lock() else {
+    {
+        let Ok(mut data) = state.inner.lock() else {
             return;
         };
-        *g += 1;
-        *g
-    };
+        if state.is_exiting() {
+            return;
+        }
+        data.settings.position = position;
+        data.settings.size = size;
+        data.settings.position_set = true;
+        if data.geometry_deadline.replace(Instant::now() + Duration::from_millis(500)).is_some() {
+            return;
+        }
+    }
 
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_millis(500));
         let state = app.state::<AppState>();
-        let latest = state.geometry_generation.lock().map(|g| *g).unwrap_or(0);
-        if latest != generation {
-            return;
-        }
-        if state.exiting.load(Ordering::SeqCst) {
-            return;
-        }
-        let snapshot = {
-            let Ok(mut guard) = state.inner.lock() else {
-                return;
+        loop {
+            let delay = {
+                let Ok(mut data) = state.inner.lock() else {
+                    return;
+                };
+                let Some(deadline) = data.geometry_deadline else {
+                    return;
+                };
+                let delay = deadline.saturating_duration_since(Instant::now());
+                if delay.is_zero() {
+                    data.geometry_deadline = None;
+                    if !state.is_exiting() {
+                        let _ = save_settings(&app, &state, &data.settings);
+                    }
+                    return;
+                }
+                delay
             };
-            guard.settings.position = position;
-            guard.settings.size = size;
-            guard.settings.position_set = true;
-            guard.settings.clone()
-        };
-        if let Err(e) = state.storage.save_settings(&snapshot) {
-            eprintln!("save geometry failed: {e}");
+            std::thread::sleep(delay);
         }
     });
 }
 
-/// 立即把当前运行时的位置尺寸写入设置（退出/隐藏前使用）。
+/// 退出前保存当前窗口位置和尺寸，取消尚未触发的防抖写入。
 pub fn flush_geometry(app: &AppHandle) {
     let Some(window) = app.get_webview_window("main") else {
         return;
     };
-    let state = app.state::<AppState>();
-    let Ok(scale) = window.scale_factor() else {
+    let (Ok(pos), Ok(size)) = (window.outer_position(), window.inner_size()) else {
         return;
     };
-    let (pos, size) = match (window.outer_position(), window.inner_size()) {
-        (Ok(p), Ok(s)) => (p, s),
-        _ => return,
+    let state = app.state::<AppState>();
+    if let Ok(mut data) = state.inner.lock() {
+        data.geometry_deadline = None;
+        data.settings.position = Position { x: pos.x, y: pos.y };
+        data.settings.size = Size { width: size.width, height: size.height };
+        data.settings.position_set = true;
+        let _ = save_settings(app, &state, &data.settings);
     };
-    let _ = scale;
-    let snapshot = {
-        let Ok(mut guard) = state.inner.lock() else {
-            return;
-        };
-        guard.settings.position = Position { x: pos.x, y: pos.y };
-        guard.settings.size = Size {
-            width: size.width,
-            height: size.height,
-        };
-        guard.settings.position_set = true;
-        guard.settings.clone()
-    };
-    if let Err(e) = state.storage.save_settings(&snapshot) {
-        eprintln!("flush geometry failed: {e}");
-    }
+}
+
+pub(super) fn save_settings(app: &AppHandle, state: &AppState, settings: &Settings) -> Result<(), String> {
+    let saved = state.storage.save_settings(settings).map_err(|e| format!("保存窗口设置失败：{e}"));
+    let _ = app.emit_to("main", "settings-save-error", saved.as_ref().err());
+    saved
 }

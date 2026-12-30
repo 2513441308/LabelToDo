@@ -13,119 +13,111 @@ use labeltodo_core::rules::{normalize_tasks, sanitize_settings};
 use self::atomic::atomic_write_bytes;
 use self::paths::resolve_data_dir;
 
-#[derive(Debug, Clone, Default)]
 pub struct LoadedData {
     pub tasks: Vec<Task>,
     pub settings: Settings,
     pub notices: Vec<String>,
 }
 
-#[derive(Debug, Clone)]
 pub struct Storage {
     dir: PathBuf,
+    tasks_writable: bool,
+    settings_writable: bool,
 }
 
 impl Storage {
-    pub fn from_env() -> Self {
-        Self {
-            dir: resolve_data_dir(),
-        }
+    pub fn from_env() -> (Self, LoadedData) {
+        Self::open(resolve_data_dir())
     }
 
-    pub fn todos_path(&self) -> PathBuf {
-        self.dir.join("todos.json")
+    fn open(dir: PathBuf) -> (Self, LoadedData) {
+        let mut notices = Vec::new();
+        let (tasks, tasks_writable) = load_file(&dir, "todos", &mut notices, |raw| {
+            let file: TasksFile = decode(raw)?;
+            check_version(file.version)?;
+            normalize_tasks(file.tasks)
+        });
+        let (settings, settings_writable) = load_file(&dir, "settings", &mut notices, |raw| {
+            let settings: Settings = decode(raw)?;
+            check_version(settings.version)?;
+            Ok(sanitize_settings(settings))
+        });
+        (
+            Self { dir, tasks_writable, settings_writable },
+            LoadedData { tasks, settings, notices },
+        )
     }
 
-    pub fn settings_path(&self) -> PathBuf {
-        self.dir.join("settings.json")
+    pub fn tasks_writable(&self) -> bool {
+        self.tasks_writable
     }
 
-    pub fn load_all(&self) -> LoadedData {
-        let mut out = LoadedData::default();
-
-        let todos_path = self.todos_path();
-        if let Some(raw) = self.read_optional(&todos_path, &mut out.notices, "待办") {
-            match serde_json::from_str::<TasksFile>(&raw) {
-                Ok(file) if file.version == FILE_VERSION => match normalize_tasks(file.tasks) {
-                    Ok(tasks) => out.tasks = tasks,
-                    Err(err) => {
-                        self.backup_corrupt(&todos_path, &mut out.notices, &format!("待办数据校验失败（{err}）"));
-                    }
-                },
-                Ok(file) => {
-                    self.backup_corrupt(&todos_path, &mut out.notices, &format!("todos.json 版本 {} 不受支持", file.version));
-                }
-                Err(err) => {
-                    self.backup_corrupt(&todos_path, &mut out.notices, &format!("todos.json 解析失败（{err}）"));
-                }
-            }
+    pub fn save_tasks(&self, file: &TasksFile) -> Result<(), String> {
+        if !self.tasks_writable {
+            return Err("待办文件受保护，请处理原文件后重启".into());
         }
-
-        let settings_path = self.settings_path();
-        if let Some(raw) = self.read_optional(&settings_path, &mut out.notices, "设置") {
-            match serde_json::from_str::<Settings>(&raw) {
-                Ok(settings) if settings.version == FILE_VERSION => {
-                    out.settings = sanitize_settings(settings);
-                }
-                Ok(settings) => {
-                    self.backup_corrupt(&settings_path, &mut out.notices, &format!("settings.json 版本 {} 不受支持", settings.version));
-                }
-                Err(err) => {
-                    self.backup_corrupt(&settings_path, &mut out.notices, &format!("settings.json 解析失败（{err}）"));
-                }
-            }
-        }
-
-        out
-    }
-
-    fn read_optional(&self, path: &Path, notices: &mut Vec<String>, label: &str) -> Option<String> {
-        if !path.exists() {
-            return None;
-        }
-        match fs::read_to_string(path) {
-            Ok(s) => Some(s),
-            Err(err) => {
-                eprintln!("read failed ({}): {err}", path.display());
-                notices.push(format!("读取{label}文件失败（{err}），本次已使用默认数据启动"));
-                None
-            }
-        }
-    }
-
-    /// 损坏文件改名为 `*.corrupt-<毫秒时间戳>.json`；若改名失败则保留原文件且不覆盖。
-    fn backup_corrupt(&self, path: &Path, notices: &mut Vec<String>, reason: &str) {
-        eprintln!("corrupt file ({}): {reason}", path.display());
-        let stamp = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_millis())
-            .unwrap_or(0);
-        let name = path
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or("data");
-        let backup = self.dir.join(format!("{name}.corrupt-{stamp}.json"));
-        match fs::rename(path, &backup) {
-            Ok(()) => notices.push(format!("{reason}，原文件已备份为 {}，已使用默认数据启动", backup.file_name().unwrap_or_default().to_string_lossy())),
-            Err(err) => {
-                eprintln!("backup rename failed: {err}");
-                notices.push(format!("{reason}，且备份改名失败（{err}），已暂用默认数据（未覆盖原文件）"));
-            }
-        }
-    }
-
-    pub fn save_tasks(&self, tasks: &[Task]) -> Result<(), String> {
-        let file = TasksFile {
-            version: FILE_VERSION,
-            tasks: tasks.to_vec(),
-        };
-        let bytes = serde_json::to_vec_pretty(&file).map_err(|e| format!("序列化待办失败：{e}"))?;
-        atomic_write_bytes(&self.todos_path(), &bytes)
+        let bytes = serde_json::to_vec_pretty(file).map_err(|e| format!("序列化待办失败：{e}"))?;
+        atomic_write_bytes(&self.dir.join("todos.json"), &bytes)
     }
 
     pub fn save_settings(&self, settings: &Settings) -> Result<(), String> {
+        if !self.settings_writable {
+            return Err("设置文件受保护，请处理原文件后重启".into());
+        }
         let bytes = serde_json::to_vec_pretty(settings).map_err(|e| format!("序列化设置失败：{e}"))?;
-        atomic_write_bytes(&self.settings_path(), &bytes)
+        atomic_write_bytes(&self.dir.join("settings.json"), &bytes)
+    }
+}
+
+fn decode<T: serde::de::DeserializeOwned>(raw: &[u8]) -> Result<T, String> {
+    serde_json::from_slice(raw).map_err(|e| format!("解析失败（{e}）"))
+}
+
+fn check_version(version: u32) -> Result<(), String> {
+    if version == FILE_VERSION {
+        Ok(())
+    } else {
+        Err(format!("版本 {version} 不受支持"))
+    }
+}
+
+fn load_file<T: Default>(
+    dir: &Path,
+    name: &str,
+    notices: &mut Vec<String>,
+    decode: impl FnOnce(&[u8]) -> Result<T, String>,
+) -> (T, bool) {
+    let filename = format!("{name}.json");
+    let path = dir.join(&filename);
+    let raw = match fs::read(&path) {
+        Ok(raw) => raw,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return (T::default(), true),
+        Err(err) => {
+            eprintln!("read failed ({}): {err}", path.display());
+            notices.push(format!("无法读取 {filename}，本次运行不会覆盖原文件；请检查文件后重启"));
+            return (T::default(), false);
+        }
+    };
+    let reason = match decode(&raw) {
+        Ok(value) => return (value, true),
+        Err(reason) => reason,
+    };
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or_default();
+    let backup = format!("{name}.corrupt-{stamp}.json");
+    eprintln!("invalid {filename}: {reason}");
+    match fs::rename(&path, dir.join(&backup)) {
+        Ok(()) => {
+            notices.push(format!("{filename} {reason}，原文件已备份为 {backup}，已使用默认数据启动"));
+            (T::default(), true)
+        }
+        Err(err) => {
+            eprintln!("backup rename failed ({}): {err}", path.display());
+            notices.push(format!("{filename} {reason}且无法备份，本次运行不会覆盖原文件；请检查文件后重启"));
+            (T::default(), false)
+        }
     }
 }
 
@@ -146,15 +138,15 @@ mod tests {
     #[test]
     fn roundtrip_and_missing_files_default() {
         let dir = unique_temp_dir("roundtrip");
-        let storage = Storage { dir: dir.clone() };
-        let initial = storage.load_all();
+        let (storage, initial) = Storage::open(dir.clone());
         assert!(initial.tasks.is_empty());
         assert_eq!(initial.settings, Settings::default());
         assert!(initial.notices.is_empty());
 
         let mut tasks = vec![new_task("买牛奶", 100).unwrap(), new_task("回邮件", 200).unwrap()];
         tasks[0].completed = true;
-        storage.save_tasks(&tasks).unwrap();
+        let file = TasksFile { version: FILE_VERSION, tasks };
+        storage.save_tasks(&file).unwrap();
         let settings = Settings {
             always_on_top: false,
             position: Position { x: 500, y: 300 },
@@ -165,23 +157,72 @@ mod tests {
         storage.save_settings(&settings).unwrap();
 
         // reload from a fresh Storage instance on the same directory
-        let reloaded = Storage { dir: dir.clone() }.load_all();
-        assert_eq!(reloaded.tasks, tasks);
+        let (_, reloaded) = Storage::open(dir.clone());
+        assert_eq!(reloaded.tasks, file.tasks);
         assert_eq!(reloaded.settings, settings);
         assert!(reloaded.notices.is_empty());
 
         fs::remove_dir_all(&dir).unwrap();
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn unreadable_tasks_cannot_be_overwritten_after_startup() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let dir = unique_temp_dir("unreadable");
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("todos.json");
+        let original = br#"{"version":1,"tasks":[]}"#;
+        fs::write(&path, original).unwrap();
+        let lock = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&path)
+            .unwrap();
+        let (storage, loaded) = Storage::open(dir.clone());
+        assert!(!loaded.notices.is_empty());
+        drop(lock);
+        let file = TasksFile { tasks: vec![new_task("新任务", 100).unwrap()], ..Default::default() };
+        assert!(storage.save_tasks(&file).is_err());
+        assert_eq!(fs::read(&path).unwrap(), original);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn backup_failure_does_not_authorize_overwriting_the_original() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let dir = unique_temp_dir("backup-failed");
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.json");
+        let original = b"{broken settings";
+        fs::write(&path, original).unwrap();
+        let lock = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(&path)
+            .unwrap();
+        let (storage, loaded) = Storage::open(dir.clone());
+        assert!(!loaded.notices.is_empty());
+        drop(lock);
+        assert!(storage.save_settings(&Settings::default()).is_err());
+        assert_eq!(fs::read(&path).unwrap(), original);
+        let file = TasksFile { tasks: vec![new_task("独立的任务文件", 100).unwrap()], ..Default::default() };
+        storage.save_tasks(&file).unwrap();
+        fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn corrupt_json_is_backed_up_and_not_overwritten() {
         let dir = unique_temp_dir("corrupt");
         fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join("todos.json"), "{bad json").unwrap();
+        let original = b"{bad json\xff";
+        fs::write(dir.join("todos.json"), original).unwrap();
         fs::write(dir.join("settings.json"), "not json at all").unwrap();
 
-        let storage = Storage { dir: dir.clone() };
-        let loaded = storage.load_all();
+        let (_, loaded) = Storage::open(dir.clone());
         assert!(loaded.tasks.is_empty());
         assert_eq!(loaded.settings, Settings::default());
         assert_eq!(loaded.notices.len(), 2);
@@ -192,7 +233,8 @@ mod tests {
             .collect();
         assert!(entries.iter().any(|n| n.starts_with("todos.corrupt-") && n.ends_with(".json")), "entries: {entries:?}");
         assert!(entries.iter().any(|n| n.starts_with("settings.corrupt-")), "entries: {entries:?}");
-        assert!(!entries.iter().any(|n| n == "todos.json"));
+        let backup = entries.iter().find(|n| n.starts_with("todos.corrupt-")).unwrap();
+        assert_eq!(fs::read(dir.join(backup)).unwrap(), original);
 
         fs::remove_dir_all(&dir).unwrap();
     }

@@ -29,8 +29,8 @@ pub fn run() {
                 .build(),
         )
         .setup(|app| {
-            let storage = storage::Storage::from_env();
-            let state = AppState::new(storage);
+            let (storage, loaded) = storage::Storage::from_env();
+            let state = AppState::new(storage, loaded);
             app.manage(state);
 
             let app_handle = app.handle().clone();
@@ -45,10 +45,13 @@ pub fn run() {
 
             if let Err(e) = window::tray::init_tray(&app_handle) {
                 eprintln!("init tray failed: {e}");
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.set_skip_taskbar(false);
+                }
                 if let Ok(mut guard) = state_ref.inner.lock() {
                     merge_notice(
                         &mut guard.startup_notice,
-                        Some(format!("系统托盘创建失败：{e}，建议稍后重启应用")),
+                        Some("系统托盘不可用：关闭卡片将退出应用，穿透只读暂不可用".into()),
                     );
                 }
             }
@@ -67,7 +70,9 @@ pub fn run() {
                 let state = app.state::<AppState>();
                 if !state.is_exiting() {
                     api.prevent_close();
-                    let _ = window.hide();
+                    if let Err(e) = window::tray::hide_or_exit(app) {
+                        eprintln!("close card failed: {e}");
+                    }
                 }
             }
             WindowEvent::Moved(pos) => {
@@ -103,10 +108,11 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::tasks::load_state,
             commands::tasks::save_tasks,
-            commands::settings::save_settings,
-            commands::settings::set_always_on_top,
+            commands::settings::toggle_always_on_top,
             commands::window::set_passthrough,
             commands::window::get_passthrough,
+            commands::window::close_card,
+            commands::window::finish_exit,
         ])
         .run(tauri::generate_context!())
         .expect("error while running LabelToDo");

@@ -3,23 +3,22 @@
 
 ## 测试范围
 
-存放项目跨模块或集成级测试用例（Rust 单元测试就近放在各 crate/module 的 `#[cfg(test)]` 中；核心纯逻辑测试优先放 `crates/core` 内）。
+本目录暂无独立测试文件；当前自动化测试就近放在各模块的 `#[cfg(test)]` 中：
 
-计划覆盖（待 MVP 业务功能实施后）：
+- `crates/core/src/rules.rs`：文本/任务/设置校验与纯函数规则（6 个用例）；
+- `src-tauri/src/storage/mod.rs`：JSON 往返、损坏备份、坏 UTF-8、读取失败写保护、备份失败写保护（4 个用例，含 Windows 文件锁场景）。
 
-- 核心领域规则与 JSON 序列化/反序列化兼容测试（对应 `crates/core`）；
-- 存储层原子写入与损坏 JSON 备份恢复测试（临时目录隔离，不触碰真实 `user-data/`）；
-- 前后端交互的验收项 V1–V5 以 Windows 真机操作验证为主，证据记录在 `docs/changes/`。
+验收项 V1–V5 以 Windows 真机/桌面交互脚本验证为主，证据记录在 `docs/changes/`（最新：[`2026-12-30-mvp-defect-fixes.md`](../docs/changes/2026-12-30-mvp-defect-fixes.md)）。
 
 ## 运行方式
 
-当前无自动化测试文件，执行以下命令不会报错：
+在仓库根目录执行：
 
 ```bash
-cargo test -p labeltodo-core   # 仅核心 crate 测试（当前 0 个用例）
+cargo test --workspace                        # 全部 Rust 单元/模块测试（当前 10 个用例）
+cargo test -p labeltodo-core                  # 仅核心 crate 测试（当前 6 个用例）
+cargo test -p labeltodo --lib storage::tests  # 仅存储恢复测试（当前 4 个用例）
 ```
-
-后续新增测试后在此补充具体运行命令。
 
 ## 新增约定
 

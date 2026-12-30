@@ -36,4 +36,6 @@ export interface LoadStateResult {
   tasks: Task[];
   settings: Settings;
   startupNotice: string | null;
+  tasksWritable: boolean;
+  trayAvailable: boolean;
 }

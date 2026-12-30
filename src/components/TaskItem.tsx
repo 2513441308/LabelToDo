@@ -40,14 +40,9 @@ export function TaskItem({ task, passthrough, onToggle, onSaveText, onRemove }: 
     }
   }, [editing]);
 
-  const commit = () => {
-    const ok = onSaveText(task.id, draft);
-    if (ok) {
-      setEditing(false);
-    } else {
-      setDraft(task.text);
-      setEditing(false);
-    }
+  const commit = (text: string) => {
+    if (!onSaveText(task.id, text)) setDraft(task.text);
+    setEditing(false);
   };
 
   const cancel = () => {
@@ -104,19 +99,15 @@ export function TaskItem({ task, passthrough, onToggle, onSaveText, onRemove }: 
               composingRef.current = false;
             }, 0);
           }}
-          onBlur={() => {
-            if (!composingRef.current) commit();
-          }}
+          onBlur={(e) => commit(e.currentTarget.value)}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing || composingRef.current || e.keyCode === 229) return;
             if (e.key === "Escape") {
               e.preventDefault();
               cancel();
             } else if (e.key === "Enter") {
-              if (e.nativeEvent.isComposing || composingRef.current || e.keyCode === 229) {
-                return;
-              }
               e.preventDefault();
-              commit();
+              commit(e.currentTarget.value);
             }
           }}
         />

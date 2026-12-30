@@ -2,7 +2,7 @@
 
 use tauri::{AppHandle, Emitter, Manager};
 
-use super::AppState;
+use super::{tray, AppState};
 
 pub const EVENT_PASSTHROUGH_CHANGED: &str = "passthrough-changed";
 
@@ -31,6 +31,9 @@ pub fn set_passthrough(app: &AppHandle, state: &AppState, enabled: bool) -> Resu
     }
 
     if enabled {
+        if !tray::is_available(app) {
+            return Err("系统托盘不可用，无法进入穿透模式".into());
+        }
         if !window.is_visible().unwrap_or(true) {
             let _ = window.show();
         }

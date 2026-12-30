@@ -25,3 +25,4 @@
 | [`2026-12-29-dir-readmes-and-apache-license.md`](2026-12-29-dir-readmes-and-apache-license.md) | 2026-12-29 | 分类目录 README 标准、校验脚本、Apache-2.0 许可 |
 | [`2026-12-29-proposals-status-folders.md`](2026-12-29-proposals-status-folders.md) | 2026-12-29 | 草案按状态/专项归档与废弃旧版目录规则、校验更新 |
 | [`2026-12-29-mvp-implementation.md`](2026-12-29-mvp-implementation.md) | 2026-12-29 | MVP S1–S4 实现、V1–V5 真机验证证据与待人工复核项 |
+| [`2026-12-30-mvp-defect-fixes.md`](2026-12-30-mvp-defect-fixes.md) | 2026-12-30 | 存储恢复保护、退出确认、穿透编辑保留、托盘/几何一致性修复与复测证据 |

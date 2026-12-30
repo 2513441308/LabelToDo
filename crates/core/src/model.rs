@@ -170,4 +170,6 @@ pub struct LoadState {
     pub settings: Settings,
     /// 启动阶段的一次性提示（损坏文件备份、快捷键注册失败等）。
     pub startup_notice: Option<String>,
+    pub tasks_writable: bool,
+    pub tray_available: bool,
 }

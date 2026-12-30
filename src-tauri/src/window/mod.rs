@@ -7,12 +7,13 @@ pub mod tray;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
+use std::time::Instant;
 
 use labeltodo_core::model::{Settings, Task};
 use tauri::menu::{CheckMenuItem, MenuItem};
 use tauri::Wry;
 
-use crate::storage::Storage;
+use crate::storage::{LoadedData, Storage};
 
 /// 托盘菜单项句柄，用于动态更新文案与勾选状态。
 #[derive(Clone)]
@@ -24,24 +25,22 @@ pub struct TrayControls {
 /// 应用全局状态：持久化数据缓存、运行时穿透标记与退出标记。
 pub struct AppState {
     pub storage: Storage,
+    pub tasks: Mutex<Vec<Task>>,
     pub inner: Mutex<AppData>,
     pub tray: Mutex<Option<TrayControls>>,
     /// 正在退出时为 true，避免 CloseRequested 阻止退出。
     pub exiting: AtomicBool,
-    /// 窗口几何变化防抖序列号。
-    pub geometry_generation: Mutex<u64>,
 }
 
 pub struct AppData {
-    pub tasks: Vec<Task>,
     pub settings: Settings,
+    pub geometry_deadline: Option<Instant>,
     pub passthrough: bool,
     pub startup_notice: Option<String>,
 }
 
 impl AppState {
-    pub fn new(storage: Storage) -> Self {
-        let loaded = storage.load_all();
+    pub fn new(storage: Storage, loaded: LoadedData) -> Self {
         let notice = if loaded.notices.is_empty() {
             None
         } else {
@@ -49,15 +48,15 @@ impl AppState {
         };
         Self {
             storage,
+            tasks: Mutex::new(loaded.tasks),
             inner: Mutex::new(AppData {
-                tasks: loaded.tasks,
                 settings: loaded.settings,
+                geometry_deadline: None,
                 passthrough: false,
                 startup_notice: notice,
             }),
             tray: Mutex::new(None),
             exiting: AtomicBool::new(false),
-            geometry_generation: Mutex::new(0),
         }
     }
 

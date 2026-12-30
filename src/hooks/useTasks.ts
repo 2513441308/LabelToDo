@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import type { LoadStateResult, Settings, Task } from "../types";
 import { buildTask, normalizeTaskText, reorderByIds } from "../utils";
 
@@ -11,44 +10,49 @@ export function useTasks() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [startupNotice, setStartupNotice] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [canEdit, setCanEdit] = useState(false);
+  const [trayAvailable, setTrayAvailable] = useState(true);
 
   const tasksRef = useRef<Task[]>([]);
   const dirtyRef = useRef(false);
   const timerRef = useRef<number | null>(null);
-  const savingChainRef = useRef<Promise<void>>(Promise.resolve());
+  const savingChainRef = useRef(Promise.resolve(true));
+  const exitingRef = useRef(false);
 
-  tasksRef.current = tasks;
-
-  const persistNow = useCallback(async (snapshot: Task[]) => {
-    try {
-      await invoke("save_tasks", { tasks: snapshot });
-      // 若保存期间又有新修改（dirty 仍为 true），由后续定时器继续保存
-      setSaveError(null);
-    } catch (err) {
-      dirtyRef.current = true;
-      setSaveError(String(err));
-      throw err;
-    }
-  }, []);
-
-  const flushSave = useCallback(async (): Promise<void> => {
+  const flushSave = useCallback(() => {
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
     }
     const run = async () => {
-      if (!dirtyRef.current) return;
+      if (!dirtyRef.current) return true;
       dirtyRef.current = false;
       try {
-        await persistNow(tasksRef.current);
-      } catch {
-        // saveError 已在 persistNow 中更新，保留内存数据
+        await invoke("save_tasks", { tasks: tasksRef.current });
+        setSaveError(null);
+        return true;
+      } catch (err) {
+        dirtyRef.current = true;
+        setSaveError(String(err));
+        return false;
       }
     };
-    savingChainRef.current = savingChainRef.current.then(run, run);
+    savingChainRef.current = savingChainRef.current.then(run);
     return savingChainRef.current;
-  }, [persistNow]);
+  }, []);
+
+  const finishExit = useCallback(async () => {
+    if (exitingRef.current) return;
+    exitingRef.current = true;
+    const saved = await flushSave();
+    try {
+      await invoke("finish_exit", { saved });
+      if (saved) return;
+    } catch (err) {
+      setSaveError(`退出失败：${String(err)}`);
+    }
+    exitingRef.current = false;
+  }, [flushSave]);
 
   const scheduleSave = useCallback(() => {
     dirtyRef.current = true;
@@ -63,11 +67,15 @@ export function useTasks() {
 
   const commitTasks = useCallback(
     (next: Task[]) => {
-      tasksRef.current = next;
-      setTasks(next);
-      scheduleSave();
+      if (!canEdit || exitingRef.current) return false;
+      if (next !== tasksRef.current) {
+        tasksRef.current = next;
+        setTasks(next);
+        scheduleSave();
+      }
+      return true;
     },
-    [scheduleSave],
+    [canEdit, scheduleSave],
   );
 
   useEffect(() => {
@@ -79,19 +87,13 @@ export function useTasks() {
         setTasks(res.tasks);
         setSettings(res.settings);
         setStartupNotice(res.startupNotice);
-        setLoaded(true);
+        setCanEdit(res.tasksWritable);
+        setTrayAvailable(res.trayAvailable);
       })
       .catch((err) => {
         if (cancelled) return;
         setSaveError(`初始化加载失败：${String(err)}`);
-        setLoaded(true);
       });
-
-    const unlistenPromise = listen("flush-before-exit", () => {
-      if (dirtyRef.current) {
-        void invoke("save_tasks", { tasks: tasksRef.current }).catch(() => undefined);
-      }
-    });
 
     return () => {
       cancelled = true;
@@ -99,7 +101,6 @@ export function useTasks() {
         window.clearTimeout(timerRef.current);
         timerRef.current = null;
       }
-      void unlistenPromise.then((unlisten) => unlisten());
     };
   }, []);
 
@@ -107,8 +108,7 @@ export function useTasks() {
     (raw: string): boolean => {
       const task = buildTask(raw);
       if (!task) return false;
-      commitTasks([task, ...tasksRef.current]);
-      return true;
+      return commitTasks([task, ...tasksRef.current]);
     },
     [commitTasks],
   );
@@ -130,12 +130,12 @@ export function useTasks() {
       const normalized = normalizeTaskText(raw);
       if (!normalized) return false;
       const now = Date.now();
-      commitTasks(
+      if (tasksRef.current.find((t) => t.id === id)?.text === normalized) return true;
+      return commitTasks(
         tasksRef.current.map((t) =>
-          t.id === id && t.text !== normalized ? { ...t, text: normalized, updatedAt: now } : t,
+          t.id === id ? { ...t, text: normalized, updatedAt: now } : t,
         ),
       );
-      return true;
     },
     [commitTasks],
   );
@@ -154,23 +154,20 @@ export function useTasks() {
     [commitTasks],
   );
 
-  const applySettings = useCallback((next: Settings) => {
-    setSettings(next);
-  }, []);
-
   return {
     tasks,
     settings,
-    applySettings,
     startupNotice,
     dismissStartupNotice: () => setStartupNotice(null),
     saveError,
-    loaded,
+    canEdit,
+    trayAvailable,
     addTask,
     toggleTask,
     updateTaskText,
     removeTask,
     reorderTasks,
     flushSave,
+    finishExit,
   };
 }

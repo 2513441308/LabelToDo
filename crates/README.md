@@ -15,7 +15,7 @@
 
 ## 公开模块
 
-- [`core/`](core/README.md)：包名 `labeltodo-core`，核心领域模型与规则 crate（当前为骨架，业务类型待实施）。
+- [`core/`](core/README.md)：包名 `labeltodo-core`，核心领域模型与规则 crate（已实现 `Task`/`Settings`/`LoadState` 等类型、校验/重排规则与单元测试，被 `src-tauri` 复用）。
 
 ## 验证命令
 

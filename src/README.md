@@ -20,6 +20,6 @@ LabelToDo 的 Web 前端入口目录（React 19 + TypeScript + Vite），运行�
 ## 依赖与约定
 
 - 依赖方向：组件 → hooks → Tauri API（`@tauri-apps/api/core` 的 `invoke` 与 `@tauri-apps/api/event`）→ Rust IPC；子目录之间不反向引用 `App.tsx`。
-- 穿透模式（`passthrough`）下根卡片挂载 `.card-passthrough`，背景使用 `rgba(18,22,30,settings.passthroughOpacity)`（默认 0.30），文字带阴影高对比展示，隐藏输入框、按钮、勾选框、拖拽手柄与状态栏，配合后端 `set_ignore_cursor_events(true)` 实现点击穿透。
+- 穿透模式（`passthrough`）下根卡片挂载 `.card-passthrough`，背景使用 `rgba(18,22,30,settings.passthroughOpacity)`（默认 0.30），文字带阴影高对比展示，隐藏输入框、按钮、勾选框、拖拽手柄、状态栏与缩放把手，配合后端 `set_ignore_cursor_events(true)` 实现点击穿透；进入前通过 `finishActiveInput()` blur 当前输入并触发 `flushSave()`，`tasksWritable=false` 时列表渲染为只读。
 - 中文输入法保护：新建输入框和双击编辑输入框均通过 `compositionstart`/`compositionend` 跟踪组合输入状态，并检查 `e.nativeEvent.isComposing || keyCode === 229`，防止拼音选词回车提前提交任务。
 - 修改后需通过 `pnpm build`（`tsc` 严格类型检查 + `vite build`）。

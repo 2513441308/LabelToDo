@@ -17,4 +17,4 @@
 
 | 文件 | 主题 | 说明 |
 |---|---|---|
-| [`mvp-requirements.json`](mvp-requirements.json) | LabelToDo MVP v1 | R1–R9 已确认要求、D1–D3 约定、路径边界、V1–V5 验收条件；状态：骨架已验证，业务逻辑未实现 |
+| [`mvp-requirements.json`](mvp-requirements.json) | LabelToDo MVP v1 | R1–R9 已确认要求、D1–D3 约定、路径边界、V1–V5 验收条件。该 JSON 是 2026-12-29 用户确认时的基准原件，`status` 字段保留确认时状态（骨架已验证，业务逻辑未实现）；实现与验收进展以主草案和 `docs/changes/` 为准 |

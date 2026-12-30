@@ -14,7 +14,8 @@
 
 ## 公开模块
 
-- `model`：`Task`、`Settings`、`Position`、`Size`、`Shortcuts`、`TasksFile`（`todos.json` 封套）、`LoadState`（`load_state` 返回结构）及常量 `FILE_VERSION` / 尺寸与不透明度默认值。
+- `model`：`Task`、`Settings`、`Position`、`Size`、`Shortcuts`、`TasksFile`（`todos.json` 封套）、`LoadState`（`load_state` 返回结构：`tasks`/`settings`/`startupNotice`/`tasksWritable`/`trayAvailable`）及常量 `FILE_VERSION` / 尺寸与不透明度默认值。
+- 单元测试位于 `rules.rs`（6 个用例：文本校验、ID 唯一性、规范化、新建任务、重排、设置夹紧）。
 - `rules`：`validate_task_text`、`validate_tasks`、`normalize_tasks`、`new_task`、`reorder_tasks`、`sanitize_settings`。
 
 ## 验证命令

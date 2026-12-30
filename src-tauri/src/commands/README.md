@@ -10,9 +10,9 @@
 | 文件 | 提供的 Tauri Commands |
 |---|---|
 | `mod.rs` | `pub mod` 声明 `settings`、`tasks`、`window`（`lib.rs` 中按完整路径注册到 `generate_handler!`） |
-| `tasks.rs` | `load_state`（返回 `LoadState`）、`save_tasks`（校验后先原子落盘成功再更新内存） |
-| `settings.rs` | `save_settings`（`sanitize_settings` 后原子写盘）、`set_always_on_top`（改窗口置顶+保存设置+同步托盘勾选项） |
-| `window.rs` | `set_passthrough`（调用 `window::passthrough::set_passthrough`）、`get_passthrough`（读取运行时布尔状态） |
+| `tasks.rs` | `load_state`（返回含 `tasksWritable`/`trayAvailable` 的 `LoadState`）、`save_tasks`（异步命令，在 `AppState.tasks` 锁内校验并先原子落盘成功再更新内存） |
+| `settings.rs` | `toggle_always_on_top`（委托 `window::tray::toggle_always_on_top`，与托盘菜单共用） |
+| `window.rs` | `set_passthrough`（委托 `window::passthrough::set_passthrough`）、`get_passthrough`、`close_card`（有托盘隐藏/无托盘请求退出）、`finish_exit`（根据保存结果退出或保持窗口） |
 
 ## 接口与数据流
 
@@ -24,4 +24,5 @@
 
 - 空白文本、超长文本、重复 ID 在命令层返回 `Err`，不写入磁盘。
 - 不使用 `unwrap()` 处理用户输入或 `Mutex` 锁；获取锁失败返回中文错误字符串。
-- `set_always_on_top` 即使写盘失败窗口置顶也已切换，错误信息明确提示“保存置顶设置失败”供前端提示。
+- `toggle_always_on_top` 在设置锁内切换窗口置顶并写盘；写盘失败时窗口状态已切换，通过 `settings-save-error` 事件向界面提示，下次成功写入后清除错误。
+- `save_tasks` 写盘失败或 `todos.json` 受保护时返回错误，不更新内存与磁盘；前端保留未保存修改。
