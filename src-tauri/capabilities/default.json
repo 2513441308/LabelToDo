@@ -4,7 +4,8 @@
   "description": "Main window default capabilities",
   "windows": [
     "main",
-    "label-*"
+    "label-*",
+    "drag-preview"
   ],
   "permissions": [
     "core:default",

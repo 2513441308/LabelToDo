@@ -2,12 +2,17 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import App from "./App";
-import { TaskLabelWindow } from "./components/TaskLabelWindow";
-import { decodeTaskIdFromWindowLabel } from "./utils";
+import { LabelSlotWindow } from "./components/LabelSlotWindow";
 import "./styles.css";
 
-const taskId = decodeTaskIdFromWindowLabel(getCurrentWindow().label);
+const windowLabel = getCurrentWindow().label;
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode>{taskId ? <TaskLabelWindow taskId={taskId} /> : <App />}</StrictMode>,
+  <StrictMode>
+    {windowLabel.startsWith("label-") ? (
+      <LabelSlotWindow windowLabel={windowLabel} />
+    ) : (
+      <App />
+    )}
+  </StrictMode>,
 );

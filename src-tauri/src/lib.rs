@@ -39,6 +39,9 @@ pub fn run() {
                     logging::error("window", format!("启动重置忽略鼠标事件失败：{e}"));
                 }
             }
+            if let Err(e) = window::drag_preview::create_window(&app_handle) {
+                logging::error("labels", e);
+            }
 
             if let Err(e) = window::tray::init_tray(&app_handle) {
                 logging::error("tray", format!("初始化系统托盘失败：{e}；关闭卡片将退出应用，穿透只读暂不可用"));
@@ -59,7 +62,7 @@ pub fn run() {
                 let state = app.state::<AppState>();
                 if window.label() != "main" {
                     api.prevent_close();
-                    if let Some(task_id) = window::labels::task_id_from_window_label(window.label()) {
+                    if let Some(task_id) = window::labels::task_id_for_window(app, window.label()) {
                         if let Err(e) = window::labels::collapse_label(app, &state, &task_id) {
                             logging::error("labels", format!("关闭任务标签时折叠失败：{e}"));
                         }
@@ -76,7 +79,7 @@ pub fn run() {
             WindowEvent::Moved(pos) => {
                 let app = window.app_handle();
                 if window.label() != "main" {
-                    if let Some(task_id) = window::labels::task_id_from_window_label(window.label()) {
+                    if let Some(task_id) = window::labels::task_id_for_window(app, window.label()) {
                         window::labels::schedule_label_move(app, &task_id);
                     }
                     return;
@@ -125,6 +128,10 @@ pub fn run() {
             commands::labels::set_task_color,
             commands::labels::detach_task_label,
             commands::labels::attach_task_label,
+            commands::labels::show_drag_preview,
+            commands::labels::hide_drag_preview,
+            commands::labels::get_label_window_state,
+            commands::labels::drag_preview_ready,
             commands::window::set_passthrough,
             commands::window::get_passthrough,
             commands::window::close_card,

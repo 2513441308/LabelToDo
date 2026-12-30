@@ -7,7 +7,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::logging;
-use super::{labels, passthrough, position, AppState};
+use super::{drag_preview, labels, passthrough, position, AppState};
 
 const TRAY_ID: &str = "main-tray";
 pub const EXIT_REQUESTED: &str = "exit-requested";
@@ -90,10 +90,12 @@ pub fn toggle_window_visibility(app: &AppHandle) {
     let visible = window.is_visible().unwrap_or(false);
     if visible {
         let _ = window.hide();
+        drag_preview::hide(app);
         labels::set_labels_visible(app, false);
     } else {
         let _ = window.show();
         let _ = window.set_focus();
+        drag_preview::hide(app);
         labels::set_labels_visible(app, true);
     }
 }
@@ -128,6 +130,7 @@ pub fn hide_or_exit(app: &AppHandle) -> Result<(), String> {
     if is_available(app) {
         let window = app.get_webview_window("main").ok_or("主窗口不存在")?;
         window.hide().map_err(|e| format!("隐藏卡片失败：{e}"))?;
+        drag_preview::hide(app);
         labels::set_labels_visible(app, false);
         Ok(())
     } else {

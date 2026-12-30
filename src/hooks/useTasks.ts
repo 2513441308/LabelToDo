@@ -18,6 +18,7 @@ export function useTasks() {
   const timerRef = useRef<number | null>(null);
   const savingChainRef = useRef(Promise.resolve(true));
   const exitingRef = useRef(false);
+  const dragPreviewChainRef = useRef<Promise<void>>(Promise.resolve());
 
   const flushSave = useCallback(() => {
     if (timerRef.current !== null) {
@@ -172,7 +173,7 @@ export function useTasks() {
   );
 
   const detachTask = useCallback(
-    (id: string, origin?: { x: number; y: number; width: number; height: number }) => {
+    (id: string, drop: { x: number; y: number }) => {
       const previous = tasksRef.current;
       const next = previous.map((task) =>
         task.id === id
@@ -184,24 +185,35 @@ export function useTasks() {
       );
       tasksRef.current = next;
       setTasks(next);
-      void invoke("detach_task_label", {
-        taskId: id,
-        originX: origin?.x ?? null,
-        originY: origin?.y ?? null,
-        originWidth: origin?.width ?? null,
-        originHeight: origin?.height ?? null,
-      })
-        .then(() => {
-          // 后端会持久化位置并创建独立标签窗口，随后以 tasks-updated 同步真实位置
+      dragPreviewChainRef.current = dragPreviewChainRef.current
+        .then(async () => {
+          try {
+            await invoke("detach_task_label", { taskId: id, x: drop.x, y: drop.y });
+            // 后端会复用预览窗口/槽位并持久化位置，随后以 tasks-updated 同步真实位置
+          } catch (err) {
+            logError("detach_task_label", err);
+            tasksRef.current = previous;
+            setTasks(previous);
+          } finally {
+            await invoke("hide_drag_preview").catch(() => undefined);
+          }
         })
-        .catch((err) => {
-          logError("detach_task_label", err);
-          tasksRef.current = previous;
-          setTasks(previous);
-        });
+        .catch((err) => logError("detach_task_label", err));
     },
     [],
   );
+
+  const setDragPreview = useCallback((taskId: string | null, grab?: { x: number; y: number }) => {
+    dragPreviewChainRef.current = dragPreviewChainRef.current
+      .then(async () => {
+        if (taskId && grab) {
+          await invoke("show_drag_preview", { taskId, grabX: grab.x, grabY: grab.y });
+        } else {
+          await invoke("hide_drag_preview");
+        }
+      })
+      .catch((err) => logError("drag_preview", err));
+  }, []);
 
   const changeTaskColor = useCallback((id: string, color: string) => {
     const previous = tasksRef.current;
@@ -234,6 +246,7 @@ export function useTasks() {
     reorderTasks,
     changeTaskColor,
     detachTask,
+    setDragPreview,
     flushSave,
     finishExit,
   };

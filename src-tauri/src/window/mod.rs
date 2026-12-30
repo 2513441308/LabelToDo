@@ -1,5 +1,6 @@
 //! 窗口行为汇总模块：穿透、置顶、托盘、快捷键、位置恢复。
 
+pub mod drag_preview;
 pub mod labels;
 pub mod passthrough;
 pub mod position;
@@ -13,7 +14,9 @@ use std::time::{Duration, Instant};
 
 use labeltodo_core::model::{Settings, Task};
 use tauri::menu::{CheckMenuItem, MenuItem};
-use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, Wry};
+use tauri::{AppHandle, Manager, WebviewWindow, Wry};
+#[cfg(not(windows))]
+use tauri::{PhysicalPosition, PhysicalSize};
 
 use crate::storage::{LoadedData, Storage};
 
@@ -34,8 +37,12 @@ pub struct AppState {
     pub exiting: AtomicBool,
     /// 任务标签窗口拖动防抖状态。
     pub label_moves: Mutex<HashMap<String, labels::LabelMoveTracker>>,
-    /// 新拖出标签窗口的入场动画起点（物理像素矩形）。
-    pub label_entrances: Mutex<HashMap<String, (i32, i32, u32, u32)>>,
+    /// 标签窗口标签 -> 任务 ID 映射（复用槽位与动态窗口都通过此表识别）。
+    pub label_assignments: Mutex<HashMap<String, String>>,
+    /// 唯一未分配的预览窗口；用作当前预览或下一次拖拽的备用窗口。
+    pub label_standby: Mutex<Option<String>>,
+    /// 当前处于拖拽预览状态的窗口 -> 预览内容。
+    pub label_previews: Mutex<HashMap<String, drag_preview::PreviewState>>,
 }
 
 pub struct AppData {
@@ -57,7 +64,9 @@ impl AppState {
             tray: Mutex::new(None),
             exiting: AtomicBool::new(false),
             label_moves: Mutex::new(HashMap::new()),
-            label_entrances: Mutex::new(HashMap::new()),
+            label_assignments: Mutex::new(HashMap::new()),
+            label_standby: Mutex::new(None),
+            label_previews: Mutex::new(HashMap::new()),
         }
     }
 
@@ -66,40 +75,151 @@ impl AppState {
     }
 }
 
-/// 以约 12ms 一帧的缓出插值平滑移动/缩放窗口。
-pub fn animate_window_rect(
+type WindowRect = (i32, i32, u32, u32);
+
+#[cfg(windows)]
+#[link(name = "user32")]
+extern "system" {
+    fn SetWindowPos(
+        hwnd: *mut std::ffi::c_void,
+        after: *mut std::ffi::c_void,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+        flags: u32,
+    ) -> i32;
+    fn GetAsyncKeyState(key: i32) -> i16;
+    fn GetSystemMetrics(index: i32) -> i32;
+}
+
+fn primary_button_down() -> bool {
+    #[cfg(windows)]
+    {
+        const SM_SWAPBUTTON: i32 = 23;
+        const VK_LBUTTON: i32 = 1;
+        const VK_RBUTTON: i32 = 2;
+        // 查询主按键；GetAsyncKeyState 返回负数表示此刻仍按住。
+        unsafe {
+            GetAsyncKeyState(if GetSystemMetrics(SM_SWAPBUTTON) == 0 {
+                VK_LBUTTON
+            } else {
+                VK_RBUTTON
+            }) < 0
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
+fn set_window_rect(window: &WebviewWindow, (x, y, width, height): WindowRect) {
+    #[cfg(windows)]
+    if let Ok(hwnd) = window.hwnd() {
+        const SWP_NOZORDER: u32 = 0x0004;
+        const SWP_NOACTIVATE: u32 = 0x0010;
+        const SWP_NOSENDCHANGING: u32 = 0x0400;
+        // 同一原生调用提交位置和尺寸，避免右/下贴边出现两个中间状态。
+        unsafe {
+            SetWindowPos(
+                hwnd.0,
+                std::ptr::null_mut(),
+                x,
+                y,
+                width as i32,
+                height as i32,
+                SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOSENDCHANGING,
+            );
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = window.set_size(PhysicalSize::new(width, height));
+        let _ = window.set_position(PhysicalPosition::new(x, y));
+    }
+}
+
+fn animate_window_rect(
     app: &AppHandle,
-    label: &str,
-    from: (i32, i32, u32, u32),
-    to: (i32, i32, u32, u32),
+    window: &WebviewWindow,
+    task_id: &str,
+    from: WindowRect,
+    to: WindowRect,
     duration_ms: u64,
 ) {
+    let state = app.state::<AppState>();
+    let animation = Instant::now();
+    {
+        let Ok(mut moves) = state.label_moves.lock() else { return };
+        moves.entry(task_id.to_string()).or_default().animation = (from != to).then_some(animation);
+    }
     if from == to {
         return;
     }
-    let Some(window) = app.get_webview_window(label) else {
-        return;
-    };
+    let app = app.clone();
+    let window = window.clone();
+    let task_id: std::sync::Arc<str> = task_id.into();
     std::thread::spawn(move || {
-        let frames = (duration_ms / 12).max(1);
-        let lerp_i = |a: i32, b: i32, t: f64| -> i32 {
-            (a as f64 + (b - a) as f64 * t).round() as i32
-        };
-        for frame in 1..=frames {
-            let t = frame as f64 / frames as f64;
-            let eased = 1.0 - (1.0 - t).powi(3);
-            let x = lerp_i(from.0, to.0, eased);
-            let y = lerp_i(from.1, to.1, eased);
-            let width = lerp_i(from.2 as i32, to.2 as i32, eased).max(1) as u32;
-            let height = lerp_i(from.3 as i32, to.3 as i32, eased).max(1) as u32;
-            let _ = window.set_size(PhysicalSize::new(width, height));
-            let _ = window.set_position(PhysicalPosition::new(x, y));
-            if frame < frames {
-                std::thread::sleep(Duration::from_millis(12));
+        let interval = Duration::from_millis(12);
+        let mut start = None;
+        let duration = Duration::from_millis(duration_ms);
+        let lerp = |a: f64, b: f64, t: f64| (a + (b - a) * t).round();
+        let mut previous = from;
+        let (done, frame_done) = std::sync::mpsc::sync_channel(1);
+        loop {
+            std::thread::sleep(interval);
+            let elapsed = start.map_or(interval, |start: Instant| start.elapsed());
+            let progress = (elapsed.as_secs_f64() / duration.as_secs_f64()).min(1.0);
+            let t = progress * progress * (3.0 - 2.0 * progress);
+            let rect = (
+                lerp(from.0 as f64, to.0 as f64, t) as i32,
+                lerp(from.1 as f64, to.1 as f64, t) as i32,
+                lerp(from.2 as f64, to.2 as f64, t) as u32,
+                lerp(from.3 as f64, to.3 as f64, t) as u32,
+            );
+            if rect != previous {
+                let (app, window, task_id, done) =
+                    (app.clone(), window.clone(), task_id.clone(), done.clone());
+                if window
+                    .clone()
+                    .run_on_main_thread(move || {
+                        let state = app.state::<AppState>();
+                        let assigned = state.label_assignments.lock().is_ok_and(|map| {
+                            map.get(window.label())
+                                .is_some_and(|id| id == task_id.as_ref())
+                        });
+                        let current = assigned
+                            && state.label_moves.lock().is_ok_and(|moves| {
+                                moves
+                                    .get(task_id.as_ref())
+                                    .is_some_and(|tracker| tracker.animation == Some(animation))
+                            });
+                        if current {
+                            set_window_rect(&window, rect);
+                        }
+                        let _ = done.send(current);
+                    })
+                    .is_err()
+                    || frame_done.recv() != Ok(true)
+                {
+                    break;
+                }
+                previous = rect;
+            }
+            start.get_or_insert_with(|| Instant::now() - interval);
+            if progress >= 1.0 {
+                break;
             }
         }
-        let _ = window.set_size(PhysicalSize::new(to.2, to.3));
-        let _ = window.set_position(PhysicalPosition::new(to.0, to.1));
+        let state = app.state::<AppState>();
+        if let Ok(mut moves) = state.label_moves.lock() {
+            if let Some(tracker) = moves.get_mut(task_id.as_ref()).filter(|tracker| tracker.animation == Some(animation)) {
+                tracker.animation = None;
+                tracker.suppress_until = Some(Instant::now() + Duration::from_millis(40));
+            }
+        };
+        drag_preview::warm_standby(&app, &state);
     });
 }
 
@@ -107,4 +227,3 @@ pub fn animate_window_rect(
 pub fn restore_on_startup(app: &tauri::AppHandle) {
     position::restore_position(app);
 }
-

@@ -58,12 +58,28 @@ export function TaskItem({ task, index, passthrough, onToggle, onSaveText, onRem
   const style = {
     transform: DndCss.Transform.toString(transform),
     transition: transition ?? undefined,
-    opacity: isDragging ? 0.65 : 1,
+    opacity: isDragging ? 0.9 : 1,
     "--task-color": tagColor,
   } as React.CSSProperties;
 
+  const handleRowPointerDown = (event: React.PointerEvent<HTMLLIElement>) => {
+    if (passthrough || editing) return;
+    const target = event.target as Element | null;
+    if (target?.closest("button, input, textarea, select, a, .task-edit-input")) return;
+    const activate = listeners?.onPointerDown as
+      | ((event: React.PointerEvent<HTMLLIElement>) => void)
+      | undefined;
+    activate?.(event);
+  };
+
   return (
-    <li ref={setNodeRef} style={style} data-task-id={task.id} className={`task-item${task.completed ? " done" : ""}${isDragging ? " dragging" : ""}`}>
+    <li
+      ref={setNodeRef}
+      style={style}
+      data-task-id={task.id}
+      className={`task-item${task.completed ? " done" : ""}${isDragging ? " dragging" : ""}`}
+      onPointerDown={handleRowPointerDown}
+    >
       {!passthrough && (
         <button
           type="button"
@@ -128,7 +144,7 @@ export function TaskItem({ task, index, passthrough, onToggle, onSaveText, onRem
       ) : (
         <span
           className="task-text"
-          title="双击编辑文字"
+          title="双击编辑文字；按住拖动可排序或拖出为桌面标签"
           onDoubleClick={() => setEditing(true)}
         >
           {task.text}

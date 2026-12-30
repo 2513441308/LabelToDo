@@ -45,6 +45,7 @@ export default function App() {
     reorderTasks,
     changeTaskColor,
     detachTask,
+    setDragPreview,
     flushSave,
     finishExit,
   } = useTasks();
@@ -214,6 +215,7 @@ export default function App() {
           onReorder={reorderTasks}
           onChangeColor={changeTaskColor}
           onDetach={detachTask}
+          onDragPreview={setDragPreview}
         />
       </div>
 
